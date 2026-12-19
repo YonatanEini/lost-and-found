@@ -2,9 +2,11 @@ package com.example.lostandfound
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -67,8 +69,10 @@ fun Screen(
                 )
             },
             floatingActionButton = floatingActionButton,
-            content = content,
-        )
+        ) { padding ->
+            // Scaffold puts its body at the left edge even in Hebrew; a full-size Box starts it on the right.
+            Box(Modifier.fillMaxSize()) { content(padding) }
+        }
     }
 }
 
