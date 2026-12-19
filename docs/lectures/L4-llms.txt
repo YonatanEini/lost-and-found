@@ -1,0 +1,1713 @@
+# Lecture 4: Compose UI basics
+
+> Lecture 4 of 11. Mobile Application Development (681180), Colman College, 2026-27 Fall semester. Lecturer: Tal Zion. Android with Jetpack Compose and agentic development with Claude Code. This file is the full lecture deck as text, for coding agents: every slide in order with its on-slide text (code, prompts, tables) and the lecturer's spoken script from the speaker notes.
+
+How to use it: give this file to your agent (for example, put it in your project and say "Read llms.txt, then answer my questions about this lecture"). Ask it to explain a slide, to quiz you, or to connect the lecture to your own code. The slides and the PDF stay the reference; if the agent's answer and a slide disagree, trust the slide and ask in class.
+
+## Acts
+
+- Open (slides 1-6): The warm-up, last week's habit, your class app and the plan for today.
+- 01 Compose (slides 7-18): A screen is a function of data. This act is how to read one.
+- 02 Look (slides 19-29): Colours, words and sizes belong to the theme and the resources, not the screen.
+- 03 Bad prompt (slides 30-37): One realistic request with a screenshot, run live, then reviewed with the UI checklist.
+- 04 Fix (slides 38-46): Same screens: a spec, UI rules, a component plan from the screenshot, previews as the review.
+- 05 State (slides 47-58): What the screen remembers between moments: six state bugs, six fixes, then the real feed.
+- 06 Own (slides 59-62): Prove it in every configuration: dark, Hebrew, 200%, tablet. Then explain it without the agent.
+- Close (slides 63-64): Your to-do list, the next lecture and the PDF.
+
+## Slides
+
+### Act: Open
+
+#### Slide 1: Lecture 4: Compose UI basics
+
+On the slide:
+
+```text
+Lecture 4
+Compose
+UI basics.
+Mobile Application Development · Tal Zion · Colman College
+```
+
+Lecturer: Welcome back. Last week the class app got its first real screen, and you proved on the phone that it starts and stops when it should. Today it starts to look like a real app: a theme from a designer, an item card, a profile screen, a bottom bar, and all of it in Hebrew too. This is also the lecture where agents look their best and are most often wrong. Give an agent a screenshot and it will reproduce it beautifully, in exactly one configuration: light mode, English, normal font size, the phone in the screenshot. Today you learn to check the other configurations your users actually have. Teams for the final project are registered by today, and assignment one goes out at the end of the lecture.
+
+#### Slide 2: Count what broke
+
+On the slide:
+
+```text
+Warm-up · 2 minutes
+As designed: light, English, 100%
+3 items found today
+Found on campus
+Found
+Blue water bottle
+Library, 2nd floor
+Today, 10:40
+Same code: dark, Hebrew, 200%
+3 items found today
+נמצא בקמפוס
+Found
+Blue water bottle
+Library, 2nd floor
+Today, 10:40
+Pairs
+List every difference. For each: whose job was it, the screen's or the theme's?
+```
+
+Lecturer: Warm-up, two minutes, in pairs. On the left, a banner and a card as the designer drew them: light mode, English, normal font size. On the right, the same code on a phone set to dark mode, Hebrew, and font size 200 percent, which is a setting many of your users have on. Count what broke. For each difference, decide whose job it was to get it right: the screen's code, or the theme and the resources. The banner is review/FoundBanner.kt from today's starter; an agent built it from a screenshot. The card uses the colours the designer handed over. Do not reveal anything until the timer ends.
+
+#### Slide 3: It matched the screenshot
+
+On the slide:
+
+```text
+Warm-up
+review/FoundBanner.kt (shortened)
+Row(Modifier.fillMaxWidth()
+  .background(Color(0xFFE0F2F1))
+  .padding(16.dp)
+  .clickable { onClick() }) {
+  Text("$count items found today",
+    color = Color(0xFF004D40), fontSize = 18.sp,
+    modifier = Modifier.height(24.dp)
+      .absolutePadding(left = 8.dp))
+  Icon(painterResource(R.drawable.ic_chevron_end),
+    contentDescription = "icon")
+1
+Colours from a screenshot
+Light mode only. Dark: a pale block.
+2
+An English sentence
+Never Hebrew, and "1 items".
+3
+A fixed height on text
+At 200% the bottom half is cut.
+4
+left, and an arrow that never flips
+Hebrew reads right to left.
+5
+Padding, then clickable
+The 16 dp edge is dead to taps.
+Prompt H.1 · Ask
+> In review/FoundBanner.kt, list every colour, size, string and direction written into the code, and what each one does in dark mode, in Hebrew and at font size 200%. Change no files.
+Expect · Two literal colours, 18.sp, height(24.dp), an English sentence, left padding, an unmirrored arrow.
+```
+
+Lecturer: The reveal. One: two colours typed in from the screenshot. In light mode they match; in dark mode the banner is a pale block in a dark screen. Two: an English sentence built in Kotlin. It never translates, and with one item it says one items. Three: a fixed height of 24 dp on text. Text size is in sp and grows with the user's font setting; the box is in dp and does not, so at 200 percent the bottom half is cut off. Four: padding on the left, which stays on the left in Hebrew, and an arrow that does not mirror, so in Hebrew it points back instead of forward. And content description icon, which tells a blind user nothing. Five, the one nobody sees in a screenshot: padding before clickable, so the outer 16 dp of the banner ignores taps. Every one of these looked right in the screenshot. That is today's trap: it looks right in exactly one configuration. I run this prompt myself on the projector. Prompt H.1, Ask: In review/FoundBanner.kt, list every colour, size, string and direction written into the code, and what each one does in dark mode, in Hebrew and at font size 200%. Change no files. Expected: Seven findings. Color(0xFFE0F2F1) background and Color(0xFF004D40) text and tint: fixed, so in dark mode the banner stays a pale block in a dark screen. fontSize = 18.sp: ignores the theme's type scale. Modifier.height(24.dp) on the Text: at font size 200% the line is about 50 dp tall, so the bottom half is cut off. "$count items found today": English in Hebrew too, and "1 items" for one. absolutePadding(left = 8.dp): stays on the left in Hebrew, where the text starts on the right. ic_chevron_end has no autoMirrored, so in Hebrew it points the wrong way, and its contentDescription "icon" tells TalkBack nothing. A good answer also catches .padding(16.dp) before .clickable: the 16 dp border of the banner is not tappable.
+
+#### Slide 4: Review habit #4
+
+On the slide:
+
+```text
+Last time → today
+Habit #3 · everything that touches the device
+When does it start, and stop?
+The lifecycle
+What if the user says no?
+Permissions
+What does it hold on to?
+Listeners and leaks
+Habit #4 · every screen
+Where does this value come from?
+Theme, tokens, resources, or typed in?
+Which configurations did I check?
+Dark, Hebrew, 200%, small, tablet
+Where can it be tapped?
+Modifier order and 48 dp
+```
+
+Lecturer: Last week's habit: three questions for anything that touches the device. When does it start and stop, what if the user says no, and what does it hold on to. Keep them; the report screen still uses all three. Ask one pair for a REVIEW_LOG.md entry from last week, no names. Today adds three questions for every screen. Where does this value come from: the theme, the design tokens, a resource, or was it typed in? Which configurations did I check: dark, Hebrew, font size 200, a small phone, a tablet? And where can it be tapped? The warm-up failed all three. Acts one and two give you the tools to answer them.
+
+#### Slide 5: Your workbench: lecture 4 start
+
+On the slide:
+
+```text
+Setup · 5 minutes
+Prompt 0.1 · Shell
+> cd LostFound && git init && git add -A && git commit -qm "L4 start"
+Expect · One commit. git diff now shows exactly what the agent changed.
+Prompt 0.2 · You
+> Open LostFound in Android Studio and press Run ▶ on your emulator (API 33 or newer).
+Expect · The report screen from lecture 3: photo, Where, the compass card, Open campus in Maps.
+Prompt 0.3 · Shell
+> claude
+Expect · Claude Code starts in the project and loads its CLAUDE.md.
+Prompt 0.4 · Ask
+> Read README.md and docs/design-tokens.md. In four lines: what is new since lecture 3 in item/, examples/ui/, review/ and docs/. Change no files.
+Expect · Item + SampleItems; six UI examples; FoundBanner.kt; two mocks and the design tokens.
+```
+
+Lecturer: Your workbench. Download the lecture 4 starter from the course page: it is last week's end state, lf-l03-end, plus today's files, so everyone starts from the same place even if your own copy went another way. Unzip it; the folder is called LostFound. New in it: item, with an Item class and sample items; examples/ui, six files of do and don't; examples/state, the State lab for act five, with its own launcher icon; review/FoundBanner.kt, the warm-up; and docs, with the designer's two mock screenshots and the design tokens. Prompt 0.1, Shell: cd LostFound && git init && git add -A && git commit -qm "L4 start". Expected: Initialized empty Git repository in …/LostFound/.git/ and a root commit with every file of the L4 starter. git log --oneline shows one line: L4 start. Prompt 0.2, You: Open LostFound in Android Studio and press Run ▶ on your emulator (API 33 or newer). Expected: Gradle syncs and the app installs. It looks like the end of lecture 3: "Report a found item", Attach photo, the Where section, the heading card and Open campus in Maps, in the template's colours (on API 33 these come from the wallpaper). Prompt 0.3, Shell: claude. Expected: Claude Code opens in LostFound. /memory lists ./CLAUDE.md, now with the lifecycle rules from lecture 3. Prompt 0.4, Ask: Read README.md and docs/design-tokens.md. In four lines: what is new since lecture 3 in item/, examples/ui/, review/ and docs/. Change no files. Expected: 1. item/: the Item data class (title, place, whenFound, status, reportedBy), ItemStatus Found/Lost, and SampleItems with four items, the fourth deliberately long. 2. examples/ui/: Modifiers, Layouts, Theming, Resources, Rtl, Previews, each marked ✅ DO, ❌ DON'T, ⚠ VARIATION. 3. review/: FoundBanner.kt, a banner an agent built from a screenshot, next to the two lecture 3 files. 4. docs/: mock-item-card.png and mock-profile.png (light, English, one phone) and design-tokens.md (colours for light and dark, spacing 4-32, shapes 8/12/16, type roles, 48 dp targets, 600 dp max width), plus spec-look.md and ui-rules.md for later. No files change. If the emulator is slow, keep going: until act two most prompts are Ask prompts and previews.
+
+#### Slide 6: Six acts, two checkpoints
+
+On the slide:
+
+```text
+Today
+01
+Thinking in Compose
+Checkpoint 1: the item card
+02
+Look and feel
+Theme, strings, Hebrew, previews
+03
+The bad prompt
+A screenshot in, live, then reviewed
+04
+The agentic fix
+Rules, a component plan, previews
+05
+State that lives
+Hands on: the State lab, the feed
+06
+Verify and own
+Checkpoint 2: the matrix
+You leave with
+The designer's theme, light and dark
+Every string in English and Hebrew
+Item card, profile, feed, bottom bar
+@ThemePreviews: six configurations
+State that survives rotation
+UI and state rules in CLAUDE.md
+```
+
+Lecturer: The plan. Act one, thinking in Compose: how to read a composable, layouts, modifier order, sizes. It ends with checkpoint one, the item card. Break. Act two, look and feel: the Material 3 theme from the designer's tokens, dark mode, string resources, Hebrew and right to left, previews and icons. Act three, the bad prompt: two screenshots and one sentence, run live, reviewed with a UI checklist. Break. Act four, the fix: a spec, UI rules in CLAUDE.md, a component plan made from the screenshot, and previews as the review surface. Act five, state that lives: the State lab, hands on, six bugs and six fixes you paste yourself, then the real feed with search and filters, and an item screen. Act six, verify in every configuration, then checkpoint two. On the right, what you leave with, all committed in your copy of the app.
+
+### Act: 01 Compose
+
+#### Slide 7: Thinking in Compose
+
+On the slide:
+
+```text
+01
+A screen is a function of data. This act is how to read one.
+```
+
+Lecturer: Act one. Before we style anything, you need to read a composable the way the runtime does: a function of data that describes a tree, laid out by rows and columns, decorated by modifiers read from the outside in. Each slide has a prompt on the class app, and the act ends with the item card in a preview.
+
+#### Slide 8: Describe the screen, don't edit it
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+Views (imperative)
+// Views: find it, then change it
+val label = findViewById<TextView>(R.id.photo)
+pickPhoto { uri ->
+  label.text = uri.toString()
+}
+Compose (declarative), report/ReportScreen.kt
+// Compose: describe it from state
+var photo by rememberSaveable { … }
+…
+Text(photo?.toString() ?: "No photo yet")
+State changes → the function runs again → the same line reads the new value. Nobody calls setText.
+Prompt 1.1 · Ask
+> In report/ReportScreen.kt, which line makes "No photo yet" change to the photo after you pick one? What would View code have had to call instead? Change no files.
+Expect · The Text(photo?.toString() ?: …) line: photo changed, so it runs again. Views: textView.setText(…).
+```
+
+Lecturer: Declarative UI in one picture. With Views you found the widget, then changed it: setText in the callback, and every other place that shows the photo needed its own call. Miss one and the screen lies. In Compose you describe the screen from the data. ReportScreen has one line that says: show the photo if there is one, otherwise No photo yet. When the picker sets photo, Compose runs the function again, recomposition, and that same line reads the new value. For review this matters because a composable is not a script that runs once: it can run many times, so it must be cheap and must not do things, only describe. Prompt 1.1, Ask: In report/ReportScreen.kt, which line makes "No photo yet" change to the photo after you pick one? What would View code have had to call instead? Change no files. Expected: The line Text(photo?.toString() ?: "No photo yet"). Nothing "changes" the text: photo is state, the picker callback assigns it, and Compose runs ReportScreen again (recomposition), so the same line now reads the new value. With Views you would find the TextView (findViewById or View Binding) and call setText in the callback, and every other place that shows the photo would need its own call.
+
+#### Slide 9: A screen is a tree
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+1
+2
+3
+4
+5
+item/ItemCard.kt, top down
+5
+Icon · Text in each line
+4
+Text · Text · DetailLine ×2
+3
+StatusLabel · Column · Icon
+2
+Row padding 16 · spacedBy 12
+1
+Card draws the surface
+Frame: a layout. Measures and places.
+Solid: draws pixels.
+Prompt 1.2 · Ask
+> Draw the composable tree of ReportScreen as an indented list, down to every Text. Mark which nodes are layouts and which draw something. Change no files.
+Expect · Column at the root; Text, Button › Text, Text, WhereSection, HeadingCard › Card › Text, OutlinedButton › Text.
+```
+
+Lecturer: A screen is a tree, in Compose exactly as with Views. This is the item card you will build in a few minutes, taken apart one level of the tree at a time, drawn like a part on a workbench: each level is a glass tray on four guide pillars, and the ruler on the base is in dp. Read it from the bottom. Tray 1 is the Card: it draws its surface and holds one child. Tray 2 is the Row, an orange frame: a layout draws nothing, it only measures its children and places them, here 16 dp inside the card, with 12 dp between them, the two short dotted gaps. Tray 3 is what the Row places: the status label, which draws a coloured surface, the Column, another frame, and the chevron icon. Tray 4 is inside those: the status text, the title, and two DetailLine rows, which are frames again. Tray 5 is the icon and the text in each line. Orange frames are layouts, solid tiles draw. On the right, the same tree as you will see it in the code. The old course drew this card in XML: a horizontal LinearLayout with TextViews and IDs. The shape is the same; what disappeared is the IDs and findViewById, because in Compose data goes in as parameters. The prompt asks the agent to draw last week's ReportScreen as a tree; check its answer against the file. Prompt 1.2, Ask: Draw the composable tree of ReportScreen as an indented list, down to every Text. Mark which nodes are layouts and which draw something. Change no files. Expected: Column (layout) › Text "Report a found item" (draws) · Button (draws, layout) › Text · Text (photo) · WhereSection › Column (layout) › Text + Button › Text (one of four branches) · HeadingCard › Card (draws) › Text · OutlinedButton › Text. A good answer notes that WhereSection and HeadingCard emit nothing themselves: they are functions that call other composables, and only the when branch that runs is in the tree.
+
+#### Slide 10: The whole feed, taken apart
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+Each tray is one depth. A parent sits behind its children: Compose draws it first.
+LazyColumn composes only what you can see: 4 of the 14 cards are in the tree.
+Hebrew mirrors every x. The tree does not change.
+In Android Studio
+Layout Inspector shows this tree from the running app. Its 3D view turns it like this, with real sizes in dp.
+```
+
+Lecturer: The same idea at the size of a whole screen, in 3D, running live on the slide. This is the feed you will have at the end of today, taken apart by depth, the way Android Studio's Layout Inspector shows a running app. It plays a 26-second loop by itself. First, one tray per depth: the Scaffold at the back, its children in front, eight depths and 67 nodes for one screen. Then the orange path, one node at a time, each with the line of code that created it and its size in dp: the Scaffold from MainActivity, the Box that FeedScreen emits, the LazyColumn, the first Card, its Row, its Column, and the title Text at the front. Three things to see. First, a parent always sits behind its children, because Compose draws the parent first and the children on top. Second, the LazyColumn holds four cards, not fourteen: a lazy list composes only what is on screen, and the fourth card is cut at the bottom edge, because the list clips. Third, the app switches to Hebrew: every node slides to its mirrored x, 360 minus x minus its width, the chevrons flip because the icon is autoMirrored, and the tree is exactly the same tree. That is why start and end, not left and right. Then it lies flat again: what the user sees is all these trays with no gaps. On your own app, Layout Inspector on the running emulator shows this tree with real numbers, and its 3D view turns it the same way: you will use it in act six.
+
+#### Slide 11: Four rules of a composable
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+01
+Emits UI, returns Unit
+It describes; it does not hand back a view. Name it like a noun: ItemCard.
+02
+May run many times
+Every state change can run it again. Keep it fast.
+03
+No side effects in the body
+No network, no disk, no registerListener. Effects go in effect APIs (L3).
+04
+Data in, events out
+ItemCard(item, modifier, onClick). Modifier is the first optional parameter.
+```
+
+Lecturer: Four rules that make a composable reviewable. One: it emits UI and returns nothing; it is named like a thing, ItemCard, not like an action. Two: it may run many times, whenever the state it reads changes, so it must be fast. Three: no side effects in the body. Last week's bad run registered a sensor in the body and got one more listener per recomposition; that is this rule broken. Four: data comes in as parameters and events go out as lambdas, and the Modifier is the first optional parameter, so the caller can place and size it. The agent mostly gets one and four right, and breaks three when you are not looking.
+
+#### Slide 12: Rosetta stone: widgets to composables
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+TextView
+→
+Text
+EditText
+→
+TextField, OutlinedTextField
+AutoCompleteTextView
+→
+ExposedDropdownMenuBox
+Button, ImageButton
+→
+Button, IconButton
+ToggleButton, CheckBox
+→
+Switch, Checkbox
+RadioGroup + RadioButton
+→
+RadioButton in a Column
+ImageView
+→
+Image, Icon (AsyncImage in L8)
+LinearLayout, FrameLayout
+→
+Column, Row, Box
+setOnClickListener, android:onClick
+→
+onClick = { … }
+findViewById, View Binding
+→
+nothing: wrong toolkit, ask again
+```
+
+Lecturer: A Rosetta stone, because you will read old code and old answers for years, and agents learned from them. Left, the XML widget; right, its Material 3 composable. TextView is Text. EditText is TextField or OutlinedTextField. AutoCompleteTextView is ExposedDropdownMenuBox. Button and ImageButton are Button and IconButton. Toggle and CheckBox are Switch and Checkbox; a RadioGroup is RadioButtons in a Column. ImageView is Image or Icon, and AsyncImage for network images in lecture 8. LinearLayout and FrameLayout are Column, Row and Box. Click listeners are onClick lambdas. Last row, highlighted: if you see findViewById or View Binding in an agent's answer for this project, it is the wrong toolkit; do not fix it, ask again and point at CLAUDE.md, which says no XML layouts.
+
+#### Slide 13: Column, Row, Box
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+Column
+Top to bottom. Was a vertical LinearLayout.
+Row
+Start to end. Was a horizontal LinearLayout.
+Box
+On top of each other. Was FrameLayout.
+visibility = GONE is gone too: write an if in the composition, and the node is simply not in the tree.
+Prompt 1.3 · Edit
+> Create item/ItemCard.kt with ItemCard(item: Item, modifier: Modifier = Modifier): a Card holding a Row with the status label ("Found" or "Lost") and a Column with the title, the place and the time. Add a @Preview with SampleItems.first. No styling yet.
+Expect · A new file: Card › Row › Text + Column of three Texts, and one preview. Plain, default theme.
+```
+
+Lecturer: Three layouts cover almost everything you will build in this course. Column stacks its children top to bottom, like a vertical LinearLayout. Row places them from start to end, like a horizontal one; start, not left, because in Hebrew a Row runs right to left. Box stacks them on top of each other, like FrameLayout: a badge on a photo. And the old trick of hiding views with visibility gone is not needed: if something should not show, write an if, and it is not in the tree at all. Now the item card, structure only, no styling. Prompt 1.3, Edit: Create item/ItemCard.kt with ItemCard(item: Item, modifier: Modifier = Modifier): a Card holding a Row with the status label ("Found" or "Lost") and a Column with the title, the place and the time. Add a @Preview with SampleItems.first. No styling yet. Expected: One new file, item/ItemCard.kt: Card(modifier) { Row { Text(if (item.status == ItemStatus.Found) "Found" else "Lost"); Column { Text(item.title); Text(item.place); Text(item.whenFound) } } } and @Preview @Composable private fun ItemCardPreview() { ItemCard(SampleItems.first) }. The preview shows a grey card with the label hard against the text: no spacing yet. What it can get wrong: Adds padding, colours or a theme wrapper you did not ask for; uses item.status.name (prints the enum name, which will not translate); makes the preview public.
+
+#### Slide 14: Arrangement along, Alignment across
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+weight(1f)
+12 dp
+main axis: horizontalArrangement
+Row (Column swaps the two)
+Row(
+  horizontalArrangement =
+    Arrangement.spacedBy(12.dp),
+  verticalAlignment =
+    Alignment.CenterVertically,
+)
+Cross axis: verticalAlignment. The old gravity vs layout_gravity puzzle, solved by naming.
+Prompt 1.4 · Edit
+> In item/ItemCard.kt, centre the status label vertically against the text, put 12.dp between them, let the text column take the remaining width with weight(1f), and pad the card's content by 16.dp. Change nothing else.
+Expect · Row(Modifier.padding(16.dp), spacedBy(12.dp), CenterVertically); the Column gets weight(1f).
+```
+
+Lecturer: The old course spent a slide on gravity versus layout gravity, and every year half the class mixed them up. Compose names the two directions instead. Along the main axis, horizontal for a Row, you choose an Arrangement: start, end, center, space between, or spacedBy a fixed gap. Across it, vertical for a Row, you choose an Alignment. A Column is the same with the two swapped. And weight: the text column takes whatever width is left after the label, so a long title wraps instead of pushing the label off the card. Two literals in the prompt, 12 and 16 dp; we will replace them with spacing tokens in act two, and an agent that keeps literals after that is breaking a rule. Prompt 1.4, Edit: In item/ItemCard.kt, centre the status label vertically against the text, put 12.dp between them, let the text column take the remaining width with weight(1f), and pad the card's content by 16.dp. Change nothing else. Expected: The Row becomes Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) and the Column gets Modifier.weight(1f). In the preview the label sits in the middle of the three lines. The two literals stay for now: act 4 swaps them for spacing tokens. What it can get wrong: Uses Spacer(Modifier.width(12.dp)) instead of spacedBy, or horizontalAlignment (a Column parameter); pads the Card from outside instead of its content.
+
+#### Slide 15: Modifier order is behaviour
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+✓ Clickable, then padding
+Modifier
+  .fillMaxWidth()
+  .clickable { … }
+  .padding(16.dp)
+Blue water bottle
+tap area
+✗ Padding, then clickable
+Modifier
+  .fillMaxWidth()
+  .padding(16.dp)
+  .clickable { … }
+Blue water bottle
+tap area
+Prompt 1.5 · Ask
+> In examples/ui/Modifiers.kt, predict for each composable which area shows the ripple and which area is coloured. Which one would an agent most likely write for a tappable row? Change no files.
+Expect · Clickable, then padding: whole row. Padding, then clickable: text only. Background first colours the padding.
+```
+
+Lecturer: The most common Compose bug in agent output, and it never shows in a screenshot. A modifier chain is read from the outside in: each modifier wraps everything after it. On the left, clickable comes before padding, so the click area is the whole row, padding included, and the ripple fills it. On the right, padding comes first, so the 16 dp around the text is outside the click area: tap near the edge and nothing happens. Both look identical until somebody taps. The same is true of background before or after padding: one colours the padding, the other does not; both are fine if they are on purpose. The file examples/ui/Modifiers.kt has all four; predict, then you will check it yourself in the checkpoint. Prompt 1.5, Ask: In examples/ui/Modifiers.kt, predict for each composable which area shows the ripple and which area is coloured. Which one would an agent most likely write for a tappable row? Change no files. Expected: ClickableThenPadded: the ripple and the touch target cover the full width including the 16 dp padding. PaddedThenClickable: only the text area reacts; the 16 dp around it is dead. ColouredThenPadded: the colour fills the padding too. PaddedThenColoured: only the inside is coloured, with a 16 dp gap. Agents most often write padding before clickable, because both look the same in a screenshot; you only notice when you tap the edge.
+
+#### Slide 16: dp for space, sp for text
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+layout
+dp
+Same physical size on every screen. Layout, padding, icons.
+text
+sp
+Like dp, times the user's font size. Text only. At 200% it doubles.
+dropped
+px, in, mm, pt
+Never in this course. Pixels differ per phone.
+Found
+Black Lenovo laptop charger with a frayed cable
+Main lecture hall
+2 days ago
+Black Lenovo laptop charger
+Modifier.height(20.dp) on text, at 200%
+Prompt 1.6 · Ask
+> In examples/ui/Layouts.kt, which composable breaks at font size 200%, and why? Answer with dp and sp. Change no files.
+Expect · FixedHeightTitle: 15 sp at 200% is about 40 dp tall, its box is 20 dp, so the text is cut.
+```
+
+Lecturer: Units. dp, density-independent pixels, are the same physical size on every screen: use them for layout, padding and icons. sp are dp multiplied by the user's font-size setting: use them for text only. The old deck listed px, inches, millimetres and points too; you will not need them, and pixels in particular differ from phone to phone. The rule that follows: never put a fixed height on anything that holds text. On the left, the card lets the title wrap to two lines. On the right, a box fixed at 20 dp with text that grew to 200 percent: the bottom is cut off. Agents add fixed heights to match a screenshot exactly. Prompt 1.6, Ask: In examples/ui/Layouts.kt, which composable breaks at font size 200%, and why? Answer with dp and sp. Change no files. Expected: FixedHeightTitle: the text is 15.sp, and sp scale with the user's font size, so at 200% the line needs roughly 40 dp, but Modifier.height(20.dp) fixes the box at 20 dp (dp do not scale with font size). The bottom of the text is clipped. LabelAndTitle survives: weight(1f), maxLines = 2 and an ellipsis let it grow and wrap. Fix: no height on text; let it wrap, or use heightIn(min = …) for a minimum.
+
+#### Slide 17: Material 3 components
+
+On the slide:
+
+```text
+01 · Thinking in Compose
+Card
+Surface
+Button
+FilledTonalButton
+OutlinedButton
+IconButton
+AssistChip
+OutlinedTextField
+ListItem
+Switch
+NavigationBar
+FloatingActionButton
+Import from androidx.compose.material3 only. androidx.compose.material is Material 2: wrong theme, wrong colours.
+Prompt 1.7 · Ask
+> Look at docs/mock-profile.png. As a table: each part of the screen, the Material 3 composable you would use, and why. Change no files.
+Expect · Avatar Box, Text, two stat Surfaces or Cards, ItemCard, NavigationBar with three NavigationBarItems.
+```
+
+Lecturer: Material 3 gives you the building blocks: cards and surfaces, five kinds of button, chips, text fields, list items, switches, the navigation bar and the floating action button. One import rule matters for review: everything comes from androidx.compose.material3. The package androidx.compose.material, without the 3, is Material 2; it compiles, it looks almost right, and it ignores your theme's colour roles. Agents mix them up because both are in their training data. On the right, the designer's profile mock that the bad prompt will use later. Ask the agent which component it would use for each part: this is the start of reading a screenshot as components instead of as pixels. Prompt 1.7, Ask: Look at docs/mock-profile.png. As a table: each part of the screen, the Material 3 composable you would use, and why. Change no files. Expected: A table along these lines: title › Text headlineSmall; avatar › Box with a circle background and Text (no image yet); name and faculty › Text titleLarge / bodyMedium; Reported, Returned › Surface or OutlinedCard with two Texts (not buttons: they do nothing when tapped); My reports › Text titleMedium; the two reports › our ItemCard; bottom bar › NavigationBar with NavigationBarItem (Feed, Report, Profile). A good answer says which parts already exist (ItemCard) and that everything is Material 3, not androidx.compose.material.
+
+#### Slide 18: The item card
+
+On the slide:
+
+```text
+Checkpoint 1 · 10 minutes
+Prompt C1.1 · Edit
+> In item/ItemCard.kt, add onClick: () -> Unit = {} and make the whole card tappable with Card(onClick = onClick). Limit the title to two lines with an ellipsis, and add a second preview with SampleItems.longest.
+Expect · Card(onClick = onClick, …), maxLines = 2 + TextOverflow.Ellipsis, and a long-title preview that wraps.
+Prompt C1.2 · You
+> In the preview of examples/ui/Modifiers.kt, switch to Interactive mode. Predict, then tap the 16 dp edge of the first two rows.
+Expect · Row 1 ripples from the edge. Row 2 does nothing at the edge, and ripples only over its text.
+Prompt C1.3 · Shell
+> git add -A && git commit -qm "L4 act 1: item card"
+Expect · One commit with item/ItemCard.kt.
+Done when the long-title preview wraps to two lines and ends in "…", and you predicted both taps before you tried them.
+```
+
+Lecturer: Checkpoint one, ten minutes. First the card becomes tappable as a whole, with the Card's own onClick, which gives it the right ripple shape and tells TalkBack it is a button; the title gets two lines and an ellipsis, and a second preview with the long sample item. Prompt C1.1, Edit: In item/ItemCard.kt, add onClick: () -> Unit = {} and make the whole card tappable with Card(onClick = onClick). Limit the title to two lines with an ellipsis, and add a second preview with SampleItems.longest. Expected: ItemCard gains onClick: () -> Unit = {}, Card(onClick = onClick, modifier = modifier), and the title Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis). A second preview, ItemCardLongPreview, shows the charger: the title wraps to two lines and ends in "…"; the place is still one long line (act 4 limits it too). What it can get wrong: Uses Modifier.clickable on the Card instead of the Card's own onClick (no ripple shape, no semantics role); adds @OptIn(ExperimentalMaterial3Api::class), which current Material 3 no longer needs. Then the modifier experiment, by hand, in the interactive preview. Prompt C1.2, You: In the preview of examples/ui/Modifiers.kt, switch to Interactive mode. Predict, then tap the 16 dp edge of the first two rows. Expected: In Interactive mode the first row ripples across its full width even when you tap the padding. The second row ignores taps in its padding; only the text area ripples. Compare with your prediction from 1.5. Prompt C1.3, Shell: git add -A && git commit -qm "L4 act 1: item card". Expected: [main …] L4 act 1: item card, 1 file changed. Done when the long title wraps and you predicted both taps before trying them.
+
+### Act: 02 Look
+
+#### Slide 19: Look and feel
+
+On the slide:
+
+```text
+02
+Colours, words and sizes belong to the theme and the resources, not the screen.
+```
+
+Lecturer: Act two. The card from checkpoint one has the right structure and the template's purple look. Now it gets the designer's look, and the rule that makes it survive every phone: a screen never decides a colour, a size or a word. The theme and the resources do, and the screen reads them.
+
+#### Slide 20: MaterialTheme: roles, not colours
+
+On the slide:
+
+```text
+02 · Look and feel
+MaterialTheme provides
+colorScheme · about 30 roles: primary, surface, onSurface…
+typography · 15 styles: titleMedium, bodyMedium…
+shapes · small, medium, large corners
+A Card asks for surfaceContainerHighest. It never knows the hex.
+primary
+#00696E
+primaryContainer
+#9CF1F6
+tertiaryContainer
+#FFDCBE
+surface
+#F5FAFA
+surfaceCont…Highest
+#DDE4E4
+onSurfaceVariant
+#3F4949
+The designer's light roles. Each role has an on partner for text on it, and a dark value.
+Prompt 2.1 · Ask
+> In ui/theme/Theme.kt, which colours does the app show on an API 33 emulator, and when would the purple colours in Color.kt ever show? Check minSdk in app/build.gradle.kts. Change no files.
+Expect · Wallpaper (dynamic) colours. The purple never shows: minSdk is 33, so the dynamic branch always wins.
+```
+
+Lecturer: Material 3 theming in one sentence: components ask for roles, not colours. MaterialTheme provides three things: a colour scheme of about thirty roles, a typography of fifteen text styles, and shapes. A Card asks for surfaceContainerHighest; a Button asks for primary; text on a card asks for onSurface. None of them knows a hex value. Change the scheme and every component changes with it, in light and in dark. On the right, six of the designer's light roles. Every container role has an on partner, the colour for text and icons on top of it, chosen so the contrast is right. First an Ask prompt about what the template gives you. The answer surprises most people: with minSdk 33, the template's dynamic colour branch always wins, so the purple in Color.kt never shows on any phone. Prompt 2.1, Ask: In ui/theme/Theme.kt, which colours does the app show on an API 33 emulator, and when would the purple colours in Color.kt ever show? Check minSdk in app/build.gradle.kts. Change no files. Expected: dynamicColor = true by default, and dynamic colour needs Android 12 (API 31). minSdk is 33, so every phone that can install the app takes the dynamic branch and shows colours from the wallpaper. The Purple80/Purple40 fallback is dead code in this app. The designer's colours can only show once dynamic colour is off.
+
+#### Slide 21: Light, dark, and dynamic colour
+
+On the slide:
+
+```text
+02 · Look and feel
+Light · LightColors
+Found on campus
+Found
+Blue water bottle
+Library
+Today, 10:40
+Lost
+Grey hoodie
+Gym lobby
+Yesterday
+Dark · DarkColors
+Found on campus
+Found
+Blue water bottle
+Library
+Today, 10:40
+Lost
+Grey hoodie
+Gym lobby
+Yesterday
+Dynamic colour: off
+Android 12+ can paint any app in the wallpaper's colours. A brand app turns it off.
+Prompt 2.2 · Edit
+> Make docs/design-tokens.md the app's colours: a light and a dark scheme with every role in its table, in ui/theme/Color.kt and Theme.kt, with dynamic colour off. Delete the template's purple colours. Change no other files.
+Expect · LightColors and DarkColors with all 25 roles; LostFoundTheme picks one by isSystemInDarkTheme().
+```
+
+Lecturer: Two schemes, one screen. The same composable, the same code, reads LightColors on the left and DarkColors on the right; the theme picks one with isSystemInDarkTheme. The Found label is primaryContainer, the Lost label tertiaryContainer, the cards surfaceContainerHighest, in both. Dynamic colour is Android 12's feature that paints apps in colours taken from the wallpaper. It is lovely for a calculator. For an app with a brand, here a designer's palette, you turn it off, and the spec says so. One detail the agent misses: Material's defaults for the surface container roles are lavender. If your scheme does not set them, your cards are faintly purple in a teal app. The design tokens list all of them for that reason. Prompt 2.2, Edit: Make docs/design-tokens.md the app's colours: a light and a dark scheme with every role in its table, in ui/theme/Color.kt and Theme.kt, with dynamic colour off. Delete the template's purple colours. Change no other files. Expected: Color.kt holds val LightColors = lightColorScheme(primary = Color(0xFF00696E), …) and val DarkColors = darkColorScheme(primary = Color(0xFF80D4DA), …), every role from the table including the four surface containers and outlineVariant. Theme.kt drops the dynamic branch (and the dynamicColor parameter, or defaults it to false) and the purple values. Run the app: teal buttons in light, light teal on near-black in dark. What it can get wrong: Keeps dynamicColor = true (nothing changes on the emulator); sets only primary, secondary and tertiary, so cards stay Material's default lavender (surfaceContainerHighest); keeps the dead fallback.
+
+#### Slide 22: A CompositionLocal for spacing
+
+On the slide:
+
+```text
+02 · Look and feel
+ui/theme/Spacing.kt
+data class Spacing(val xs: Dp = 4.dp, …,
+  val l: Dp = 16.dp, val xxl: Dp = 32.dp)
+val LocalSpacing = staticCompositionLocalOf { Spacing() }
+val MaterialTheme.spacing: Spacing
+  @Composable get() = LocalSpacing.current
+Modifier.padding(MaterialTheme.spacing.l) // anywhere
+docs/design-tokens.md
+xs
+4
+s
+8
+m
+12
+l
+16
+xl
+24
+xxl
+32
+MaterialTheme itself is one: LostFoundTheme provides it at the top, every composable below reads it. No parameter passed through ten layers.
+Prompt 2.3 · Edit
+> Add the spacing scale and the shapes from docs/design-tokens.md: ui/theme/Spacing.kt with a Spacing class read as MaterialTheme.spacing through a CompositionLocal provided in LostFoundTheme, and ui/theme/Shape.kt passed to MaterialTheme.
+Expect · Spacing(xs 4 … xxl 32), LocalSpacing, a MaterialTheme.spacing getter; Shapes(8, 12, 16).
+```
+
+Lecturer: Colours have roles in the theme; spacing needs a home too, otherwise every screen invents its own 13 dp. Material has no spacing scale, so we add one, the way MaterialTheme itself works: a CompositionLocal. A CompositionLocal is a value provided once near the top of the tree and readable by any composable below it, without passing it as a parameter through every layer. LostFoundTheme provides a Spacing object; a screen reads MaterialTheme.spacing.l instead of writing 16.dp. Static, because it never changes while the app runs, so reading it costs nothing. On the right, the designer's scale: six steps, four to thirty-two. From now on a dp literal for a gap is a review finding. Prompt 2.3, Edit: Add the spacing scale and the shapes from docs/design-tokens.md: ui/theme/Spacing.kt with a Spacing class read as MaterialTheme.spacing through a CompositionLocal provided in LostFoundTheme, and ui/theme/Shape.kt passed to MaterialTheme. Expected: Spacing.kt: @Immutable data class Spacing(val xs: Dp = 4.dp, s 8, m 12, l 16, xl 24, xxl 32), val LocalSpacing = staticCompositionLocalOf { Spacing() } and val MaterialTheme.spacing: Spacing @Composable @ReadOnlyComposable get() = LocalSpacing.current. Shape.kt: Shapes(small = RoundedCornerShape(8.dp), medium = 12.dp, large = 16.dp). Theme.kt wraps MaterialTheme in CompositionLocalProvider(LocalSpacing provides Spacing()) and passes shapes = Shapes. What it can get wrong: Uses compositionLocalOf (fine, but static is cheaper for a value that never changes); makes Spacing an object that is not provided at all (then it is just a global, not a CompositionLocal); forgets to provide it, so previews without the theme fall back silently.
+
+#### Slide 23: Words live in resources
+
+On the slide:
+
+```text
+02 · Look and feel
+res/values/strings.xml
+<string name="report_found_at">
+  Found at %1$s</string>
+<plurals name="feed_count">
+  <item quantity="one">%d item</item>
+  <item quantity="other">%d items</item>
+</plurals>
+Screen code
+Text(stringResource(R.string.report_found_at, place))
+pluralStringResource(
+  R.plurals.feed_count, count, count)
+// outside a composable:
+context.getString(R.string.…)
+Not translated: log tags, the geo: URI, and anything the user typed. A title stays as its finder wrote it.
+Prompt 2.4 · Edit
+> Move every user-facing string in report/, device/ and item/ to res/values/strings.xml and read it with stringResource (or getString outside a composable). Name keys by feature, like report_attach_photo. Change no behaviour.
+Expect · About 20 keys. "Found at $found" becomes %1$s. Log tags and the geo URI stay in code.
+```
+
+Lecturer: Words live in resources, for the same reason colours live in the theme: so they can change per configuration without the screen knowing. Values in res/values are the default; res/values-he overrides them in Hebrew, res/values-night could override colours in dark mode. The old course used the same folders for whole layouts; in Compose only the values need variants. Two tools. A placeholder: Found at percent one dollar s, never a sentence glued together in Kotlin, because Hebrew puts words in a different order. And plurals, because one item and two items are different words, and Hebrew has forms of its own. What does not move: log tags, the geo URI for Maps, and anything the user typed. A title stays as its finder wrote it. Prompt 2.4, Edit: Move every user-facing string in report/, device/ and item/ to res/values/strings.xml and read it with stringResource (or getString outside a composable). Name keys by feature, like report_attach_photo. Change no behaviour. Expected: strings.xml gains report_*, where_*, heading_*, maps_no_app and item_status_* keys. Placeholders: where_found_at = "Found at %1$s", heading_facing = "Facing %1$s %2$d°". Maps.kt uses context.getString(R.string.maps_no_app) in the Toast. Log tags, CAMPUS_GEO and geoUri stay in Kotlin: they are not shown to users. ./gradlew test stays green. What it can get wrong: Leaves the compass points (N, NE…) in Kotlin, so Hebrew shows "פונים לNE"; the reference end state moves them to a string-array and keeps cardinal for the tests. Concatenates two resources instead of one string with placeholders. Moves log tags into resources.
+
+#### Slide 24: Hebrew runs right to left
+
+On the slide:
+
+```text
+02 · Look and feel
+English · LTR
+Found
+Blue water bottle
+Library, 2nd floor
+Today, 10:40
+עברית · RTL
+נמצא
+Blue water bottle
+Library, 2nd floor
+Today, 10:40
+Row and start/end mirror by themselves. left, absolutePadding and a non-mirrored arrow do not. The title stays as typed.
+Prompt 2.5 · Edit
+> Create res/values-he/strings.xml with a Hebrew translation of every string in res/values/strings.xml. List any string where you were unsure of the wording.
+Expect · One Hebrew line per key, same placeholders. Ask a Hebrew speaker in the room to read the unsure ones.
+Prompt 2.6 · Edit
+> Turn on per-app language: generateLocaleConfig = true under androidResources in app/build.gradle.kts, and res/resources.properties with English as the default.
+Expect · Two small changes. Settings › Apps › Lost & Found › Language now lists English and Hebrew.
+```
+
+Lecturer: Hebrew is the reason this lecture exists in this college. In Hebrew the whole layout mirrors: the label moves to the right, the text aligns right, and the arrow at the end points left, because forward is to the left. Compose does most of it for you, if you let it: a Row places children from start to end, and padding start and end swap sides. What breaks it is the word left: absolutePadding, Alignment.Left, an arrow icon that is not auto-mirrored. Notice what does not change: Blue water bottle, Library, second floor and Today, 10:40 stay in English, because they come with the item that a student typed. The app's own word, Found, is Hebrew. Two prompts. The agent translates well, but ask it to list the strings it was unsure about, and ask a Hebrew speaker in the room to read them. Prompt 2.5, Edit: Create res/values-he/strings.xml with a Hebrew translation of every string in res/values/strings.xml. List any string where you were unsure of the wording. Expected: values-he/strings.xml with every key from strings.xml, the same placeholders (%1$s, %2$d) and the same string-array length. app_name becomes "אבידות ומציאות". The agent lists a few unsure ones, typically the compass points and short button labels. Run the app with the per-app language (2.6) or the Hebrew preview to see it. What it can get wrong: Translates the key names or drops a placeholder (crash at runtime: MissingFormatArgumentException); writes a plural with only one and other (Hebrew also has two); leaves app_name in English. Then per-app language, Android 13's setting that lets a user run one app in Hebrew and the rest of the phone in English; that is also how you will test it. Prompt 2.6, Edit: Turn on per-app language: generateLocaleConfig = true under androidResources in app/build.gradle.kts, and res/resources.properties with English as the default. Expected: app/build.gradle.kts gains androidResources { generateLocaleConfig = true } inside android { }, and app/src/main/res/resources.properties contains unqualifiedResLocale=en-US. After a rebuild, Android 13+ shows a Language entry for the app with English and עברית, so you can test Hebrew without switching the whole phone. What it can get wrong: Writes res/xml/locales_config.xml by hand and adds android:localeConfig to the manifest (the old way; it works, but drifts from the resources); forgets resources.properties, and the build fails asking for it.
+
+#### Slide 25: Previews: six phones on one screen
+
+On the slide:
+
+```text
+02 · Look and feel
+ui/preview/ThemePreviews.kt
+@Preview(name = "Light")
+@Preview(name = "Dark", uiMode = UI_MODE_NIGHT_YES)
+@Preview(name = "Hebrew", locale = "he")
+@Preview(name = "Font 200%", fontScale = 2f)
+@Preview(name = "Small phone", widthDp = 320)
+@Preview(name = "Tablet", device = "spec:…")
+annotation class ThemePreviews
+Light
+Dark
+Hebrew
+Font 200%
+Small phone
+Tablet
+Prompt 2.7 · Edit
+> Create ui/preview/ThemePreviews.kt: one multipreview annotation @ThemePreviews with light, dark, Hebrew, font scale 2, a 320 dp wide phone and a tablet. Use it for both previews in item/ItemCard.kt, inside LostFoundTheme and a Surface.
+Expect · Six @Preview lines on one annotation class; each ItemCard preview now renders six times.
+```
+
+Lecturer: Previews are the review tool of this lecture. A preview renders a composable in Android Studio without running the app, and with parameters it renders it in a configuration you do not have on your desk: dark, Hebrew, font size 200, a 320 dp phone, a tablet. Six Preview annotations stacked on one annotation class make a multipreview: write ThemePreviews once, and every component that uses it renders six times. Two rules for previews in this project. They wrap the component in LostFoundTheme, or you are previewing the template's colours. And they use sample data, SampleItems, including the longest title, because the short one never breaks anything. From now on, a component without ThemePreviews is not done. Prompt 2.7, Edit: Create ui/preview/ThemePreviews.kt: one multipreview annotation @ThemePreviews with light, dark, Hebrew, font scale 2, a 320 dp wide phone and a tablet. Use it for both previews in item/ItemCard.kt, inside LostFoundTheme and a Surface. Expected: ThemePreviews.kt: @Preview(name = "Light"), @Preview(name = "Dark", uiMode = UI_MODE_NIGHT_YES or UI_MODE_TYPE_NORMAL), @Preview(name = "Hebrew", locale = "he"), @Preview(name = "Font 200%", fontScale = 2f), @Preview(name = "Small phone", widthDp = 320), @Preview(name = "Tablet", device = "spec:width=1280dp,height=800dp,dpi=240") on annotation class ThemePreviews. ItemCard's two previews become @ThemePreviews with LostFoundTheme { Surface { ItemCard(…) } }: twelve renders in the preview pane. What it can get wrong: Forgets LostFoundTheme, so every preview shows Material's default colours; puts the theme inside the annotation (it cannot: annotations hold no code).
+
+#### Slide 26: Icons: vectors that mirror
+
+On the slide:
+
+```text
+02 · Look and feel
+res/drawable/ic_chevron_end.xml
+<vector … android:width="24dp"
+  android:autoMirrored="true">
+  <path android:fillColor="?attr/colorControlNormal"
+    android:pathData="M10,6L8.59,7.41 …"/>
+</vector>
+Decorative or meaningful?
+Next to text that says it: contentDescription = null. On its own: a string resource, never "icon".
+Sizes from the tokens
+20 dp next to text, 24 dp on its own, and a 48 dp touch target around a tappable one.
+Prompt 2.8 · Edit
+> In item/ItemCard.kt, show the place and the time with ic_place and ic_schedule (decorative, 20 dp) and end the card with ic_chevron_end. Make the chevron mirror in right to left with android:autoMirrored.
+Expect · Two icon rows and a chevron, all contentDescription = null; ic_chevron_end.xml gains autoMirrored.
+```
+
+Lecturer: Icons. The designer handed over vector drawables, so the starter has them in res/drawable instead of pulling in the large material icons library. A vector is a path, sharp at every size, tinted by the theme. One attribute matters today: autoMirrored. An arrow that means forward must point left in Hebrew; with autoMirrored true, Android flips it in right to left. The pin and the clock do not mean a direction, so they do not mirror. Then accessibility, the first small piece of it: an icon next to text that already says the same thing is decorative, contentDescription null, so TalkBack does not read it twice. An icon on its own needs a description from a string resource. The warm-up's content description icon tells a blind user nothing. Sizes come from the tokens, and a tappable icon gets a 48 dp target around it, which IconButton gives you. Prompt 2.8, Edit: In item/ItemCard.kt, show the place and the time with ic_place and ic_schedule (decorative, 20 dp) and end the card with ic_chevron_end. Make the chevron mirror in right to left with android:autoMirrored. Expected: ItemCard's place and time become Rows of Icon(painterResource(R.drawable.ic_place), contentDescription = null, Modifier.size(20.dp)) and the Text, the same with ic_schedule, and the Row ends with Icon(painterResource(R.drawable.ic_chevron_end), contentDescription = null). ic_chevron_end.xml gains android:autoMirrored="true". The Hebrew preview now shows the arrow pointing left; the pin and the clock do not flip. What it can get wrong: Gives the chevron a content description such as "Open" while the card is already the button (TalkBack reads it twice); uses Icons.Default.… (needs a library this app does not have); mirrors the clock too.
+
+#### Slide 27: Old rules that still hold
+
+On the slide:
+
+```text
+02 · Look and feel
+01
+Keep it simple
+One job per screen. The card shows four facts, not twelve.
+02
+Speak the user's language
+Hebrew, plurals, the user's own words untouched.
+03
+Be consistent
+Tokens and components, not one-off values.
+04
+Give feedback
+A ripple on every tap; a message when nothing is there.
+05
+Clear exits
+Back always works; the bottom bar shows where you are.
+Small screen, one thumb, half the user's attention: that is who the rules are for.
+```
+
+Lecturer: A step back from the API. The old course had nine golden rules of GUI design; five of them map straight onto today. Keep it simple: one job per screen, and a card that shows four facts, not twelve. Speak the user's language: for us that is literally Hebrew, plus plurals and leaving what people typed alone. Be consistent: tokens and shared components, which is exactly what the UI rules will force. Give feedback: a ripple on every tap, and a message, not a blank screen, when there is nothing to show. Clear exits: Back always works, and the bottom bar shows where you are. The other four return in lecture ten's UX checklist. And the line under them, from the same old deck: a small screen, one thumb, and half of the user's attention.
+
+#### Slide 28: A tablet is not a bigger phone
+
+On the slide:
+
+```text
+02 · Look and feel
+Tablet, 1280 dp: the card stretches
+Tablet: content ≤ 600 dp, centred
+Window size classes
+Compact · < 600 dp: phones
+Medium · 600-840: small tablets, foldables
+Expanded · ≥ 840: tablets, desktop
+Today: one rule, a max width. Two-pane layouts come with navigation.
+Prompt 2.9 · Ask
+> Open the Tablet preview of ItemCard. What is wrong, and should the fix go in the card or in the screen that shows it? Change no files.
+Expect · The card stretches to 1280 dp. Fix in the screen: widthIn(max = 600.dp), centred. The card stays flexible.
+```
+
+Lecturer: Screen sizes. The old deck listed iPhone resolutions in pixels; we work in dp, and the line from that slide that still matters is its last: a tablet is more than a bigger resolution. Top: the item card on a 1280 dp tablet. It fills the width: the title sits at one edge, the arrow a whole arm's length away at the other. Nothing is broken, and nothing is readable either. Bottom: the fix the design tokens ask for: content at most 600 dp wide, centred. Note where the fix goes: in the screen, not in the card. The card stays flexible so the screen can decide. On the right, the names Android uses for widths, window size classes: compact, medium, expanded. Today we need only the max width; two-pane layouts for tablets come with navigation in lecture six. Prompt 2.9, Ask: Open the Tablet preview of ItemCard. What is wrong, and should the fix go in the card or in the screen that shows it? Change no files. Expected: On the tablet the card is as wide as the window, so the title sits far from the chevron and lines get very long. The card should not know about window sizes: it fills whatever width it gets. The screen decides: a Column with widthIn(max = 600.dp) (design-tokens.md) inside a Box centred at the top. For a real two-pane layout you would read the window size class; that is beyond this lecture.
+
+#### Slide 29: Three phases of a frame
+
+On the slide:
+
+```text
+02 · Look and feel
+01
+Composition
+What to show
+Runs your functions, builds the tree. Data changed → runs again.
+02
+Layout
+Where and how big
+Measures, then places. Modifiers like padding and size act here.
+03
+Drawing
+Pixels
+Colours, text, icons. A state read inside drawBehind redraws only.
+Why it matters for review: modifier order is a layout question, so a screenshot cannot show it. A colour is a drawing question, so it can.
+Recomposition, skipping and stable parameters: lecture 5.
+```
+
+Lecturer: The last idea of the act, and the one that explains the others. Every frame goes through three phases. Composition runs your composable functions and builds the tree: what to show. Layout measures each node and places it: where and how big. Drawing turns it into pixels. When data changes, Compose runs composition again for what read that data, then layout and drawing. Some reads can skip phases: a value read only inside a drawBehind lambda redraws without composing again. For review the useful part is this: modifier order, padding and click areas are layout questions, invisible in a screenshot; colours are drawing questions, visible in one. That is why the agent gets colours right from a screenshot and click areas wrong. Recomposition in depth, skipping, and stable parameters are next lecture's topic.
+
+### Act: 03 Bad prompt
+
+#### Slide 30: The bad prompt
+
+On the slide:
+
+```text
+03
+One realistic request with a screenshot, run live, then reviewed with the UI checklist.
+```
+
+Lecturer: Act three. Same app, one realistic request: two screenshots from the designer and one sentence, the way you will hand a design to an agent next month. We run it live, accept what it does, and then review it with a UI checklist built from acts one and two.
+
+#### Slide 31: Run it
+
+On the slide:
+
+```text
+03 · The bad prompt
+Prompt 3.1 · Shell
+> git add -A && git commit -qm "L4 act 2" && git switch -c bad-run
+Expect · Act 2 is committed, and a throwaway branch called bad-run is checked out.
+Prompt 3.2 · Edit
+> Build the item card and the profile screen to look like docs/mock-item-card.png and docs/mock-profile.png.
+Expect · Close to the mocks in light English. Then look for colours, sizes and strings typed straight in.
+Hands off: accept every edit. Look in light mode first, then dark, Hebrew, 200%.
+```
+
+Lecturer: The bad prompt. First 3.1: commit the act two state and switch to a branch called bad-run, so the experiment cannot damage your real app. Prompt 3.1, Shell: git add -A && git commit -qm "L4 act 2" && git switch -c bad-run. Expected: [main …] L4 act 2, about 12 files changed, then Switched to a new branch 'bad-run'. Then the request, the way most people hand over a design: two screenshots and build it to look like these. It is not a silly prompt. The mocks are good, the tokens file is right there in docs, and the theme from act two is in the project. I run it live on the projector; you run it on your own copy. Nobody edits the prompt and nobody rescues the code. Accept the edits, run it, and look at it in light mode and English first. It will look very close to the mock. Then switch to dark mode, to Hebrew, and to font size 200. Prompt 3.2, Edit: Build the item card and the profile screen to look like docs/mock-item-card.png and docs/mock-profile.png. Expected: The agent reads both images and edits item/ItemCard.kt and creates a profile screen (often ProfileScreen.kt in a new package, sometimes in MainActivity.kt). Typical result: colours sampled from the PNG as Color(0xFF…), text sizes as fontSize = 16.sp, fixed heights on rows, "Reported", "Returned" and "My reports" as literals, RoundedCornerShape(12.dp) in the screen, a status label with a hard-coded background, often padding before clickable, and one @Preview or none. It looks right in the light English preview. What it can get wrong: This is the trap, so most of it is expected. Note which theme tokens from act 2 it did use, if any: the prompt never said to. Compare with the warm-up: did it make the banner's mistakes again? Did it use the theme you built an hour ago?
+
+#### Slide 32: What it decided for you
+
+On the slide:
+
+```text
+03 · The bad prompt
+01
+Colours
+The pixels in the PNG, or the roles in the theme?
+02
+Sizes
+Measured from the mock, or the spacing scale?
+03
+Words
+Typed in, or resources with Hebrew?
+04
+Components
+One big screen, or small reusable ones?
+05
+Configurations
+Which phones did it imagine? Only the one in the mock.
+06
+Navigation
+A bar that switches tabs, or just a picture of one?
+```
+
+Lecturer: Six decisions hide in that one sentence, and the agent made all six without asking. Go through them against the live diff. Colours: did it read the hex values off the PNG, or use the colour roles we put in the theme an hour ago? Sizes: did it measure the mock, 13 dp here and 18 there, or use the spacing scale? Words: typed into the code in English, or in strings.xml with a Hebrew line? Components: one long ProfileScreen function, or a header, stats and the ItemCard we already have? Configurations: which phones did it build for? The mock shows one, light, English, normal font, and that is the only one it checked. Navigation: is the bottom bar a real bar that switches tabs, or a drawing of one? For each, ask the room: what would you have decided? Every answer is already in docs/design-tokens.md; the prompt just did not ask for it.
+
+#### Slide 33: The UI checklist
+
+On the slide:
+
+```text
+03 · The bad prompt
+1
+Colours only from MaterialTheme
+2
+Spacing and sizes from tokens; no fixed height on text
+3
+Every string in resources, with its Hebrew
+4
+Material 3 imports only
+5
+Modifier order: size, clickable, then padding
+6
+start/end, and arrows that mirror
+7
+Touch targets at least 48 dp
+8
+Every component has @ThemePreviews
+Prompt 3.3 · Shell
+> git diff main
+Expect · Every line the bad run changed or added, for the checklist.
+```
+
+Lecturer: The review lens for today, the UI checklist, eight checks, all from acts one and two. One: colours only from MaterialTheme; a Color with a hex value outside ui/theme is a finding. Two: spacing and sizes from the tokens, and no fixed height or width on anything that holds text. Three: every string in resources, with its Hebrew. Four: Material 3 imports only, nothing from androidx.compose.material without the 3. Five: modifier order: size, then clickable, then the inner padding. Six: start and end, never left and right, and arrows that mirror. Seven: every touch target at least 48 dp. Eight: every component has ThemePreviews. Pairs: five minutes, the git diff on one laptop, this list on the screen. Mark each check yes or no with a file and line. Nothing gets revealed until the timer ends; then we tally check by check. Prompt 3.3, Shell: git diff main. Expected: The diff of the bad run against act 2. Pairs review it with the UI checklist on screen, one line number per finding. These eight go into the course review checklist.
+
+#### Slide 34: Spot it: the item card
+
+On the slide:
+
+```text
+03 · Illustrative sample
+item/ItemCard.kt (typical of the bad run)
+Card(
+  modifier = Modifier.fillMaxWidth()
+    .height(96.dp)
+    .padding(horizontal = 16.dp)
+    .clickable { onClick() },
+  colors = CardDefaults.cardColors(
+    containerColor = Color(0xFFDDE4E4)),
+) {
+  Row(Modifier.padding(16.dp)) {
+    Text("Found", fontSize = 14.sp,
+      color = Color(0xFF002022), …)
+    Column { Text(item.title, fontSize = 16.sp) … }
+    Icon(Icons.Default.KeyboardArrowRight, "arrow")
+  } }
+1
+A fixed height: 96 dp
+At 200% the title's second line is cut. #2
+2
+Padding, then clickable
+The side strips are dead to taps. #5
+3
+Hex values from the PNG
+Dark mode: a pale card on a dark screen. #1
+4
+"Found" and 14.sp
+Never Hebrew; ignores the type scale. #2 #3
+5
+An arrow that never flips
+Not AutoMirrored; "arrow" says nothing. #6
+```
+
+Lecturer: Spot it, the item card. This is not one run's output, which differs every time; it is a composite of what the bad prompt typically produces, so everyone sees the same code. Compare it with your diff. One: a fixed height of 96 dp, measured from the mock. At font size 200 the title's second line is cut off. Check two. Two: padding before clickable, so the strip at each side is a dead zone, and the ripple is the wrong shape. Card has its own onClick for exactly this. Check five. Three: the card colour and the label colours are hex values read off the PNG. They are even the right values, for light mode. In dark mode the card stays pale. Check one. Four: Found typed in English, and font sizes in sp instead of the type scale. Checks two and three. Five: Icons.Default.KeyboardArrowRight, which does not mirror, unlike Icons.AutoMirrored; often the agent also added the whole material-icons-extended library to get it. And a content description of arrow. Check six.
+
+#### Slide 35: Spot it: the profile
+
+On the slide:
+
+```text
+03 · Illustrative sample
+ProfileScreen.kt (typical of the bad run)
+Scaffold(bottomBar = { BottomNavigation { … } }) {
+  Column(Modifier.fillMaxSize()
+    .background(Color.White).padding(16.dp)) {
+    Box(Modifier.size(64.dp)
+      .background(Color(0xFF9CF1F6), CircleShape)) {
+      Text("NL") }
+    Text("Noa Levi", fontSize = 22.sp)
+    Text("Computer Science, year 2")
+    Row { StatBox("12", "Reported"); … }
+    Text("My reports")
+    SampleItems.take(2).forEach { ItemCard(it) }
+  } }
+1
+BottomNavigation
+Material 2: ignores our theme. Check #4.
+2
+Color.White
+Dark mode: a white screen at night. Check #1.
+3
+"NL", "Noa Levi", "12"
+The mock's data, typed in. No model, no test.
+4
+Not scrollable
+At 200% the reports fall off the screen.
+5
+One function, no previews
+No max width; nobody saw it on a tablet. #8
+```
+
+Lecturer: Spot it, the profile, again a composite. One: BottomNavigation is the Material 2 component; it compiles, it looks nearly right, and it ignores our colour scheme. The Material 3 one is NavigationBar. Check four. Two: Color.White as the background, so in dark mode the whole screen is white at night. Check one. Three: the mock's data typed into the screen: the initials NL, the name, the numbers. There is no Profile model, so there is nothing to test and nothing to replace with real data later. Four: a Column with no scroll. At font size 200 the report cards fall off the bottom and cannot be reached. Five: one long function, no previews, no max width. Nobody, human or agent, ever looked at it on a tablet or in Hebrew. Check eight. And the same item card problems again, because it wrote its own card instead of reusing ours.
+
+#### Slide 36: Right in exactly one configuration
+
+On the slide:
+
+```text
+03 · The bad prompt
+Light · EN · 100%
+✓
+Dark
+✗
+Hebrew
+✗
+Font 200%
+✗
+320 dp phone
+✗
+Tablet
+✗
+The mock is one screenshot. The tokens file is the design. The prompt sent the screenshot.
+Color(0xFF9CF1F6)
+colorScheme.primaryContainer
+Text("Found")
+stringResource(R.string.item_status_found)
+.height(96.dp)
+maxLines = 2 and an ellipsis
+```
+
+Lecturer: The lesson of the act. The result matched the mock. In light mode, in English, at normal font size, on the phone in the screenshot, it is honestly good work. In the other five configurations on this slide it fails. The reason is in the prompt: it sent the screenshot, which is one picture of the design, and not the design itself, which is the tokens file: roles, a spacing scale, type styles, sizes, and the rule that it must work in dark mode and Hebrew. Three rows, three rules: a hex value becomes a colour role; a typed word becomes a string resource; a fixed height becomes max lines and an ellipsis. The agent knew every one of these APIs. Nothing in the prompt or the rules asked for them. Act four puts them where it will see them: the spec and CLAUDE.md.
+
+#### Slide 37: Write it down: REVIEW_LOG.md
+
+On the slide:
+
+```text
+03 · The bad prompt
+## 2 · Colours copied from the screenshot
+Generated:  Color(0xFFDDE4E4), Color(0xFF9CF1F6), Color.White in the card and profile
+Why wrong:  light-mode pixels: dark mode shows pale cards and a white screen
+Found by:   UI checklist #1, then the Dark preview
+Fix:        colorScheme roles from the theme
+Rule:       CLAUDE.md, UI rules: colours from MaterialTheme only
+Prompt 3.4 · Edit
+> Add an entry to REVIEW_LOG.md with the fields Generated, Why wrong, Found by, Fix and Rule, for the literal colours in the bad run. Keep the existing entry.
+Expect · Entry 2, "Colours copied from the screenshot", under entry 1 from lecture 3.
+Prompt 3.5 · Shell
+> git add -A && git commit -qm "Bad run" && git switch main && git checkout bad-run -- REVIEW_LOG.md
+Expect · Back on main at act 2, with the new review entry carried over.
+```
+
+Lecturer: Write it down. Entry two in the review log, under last week's compass entry, same five fields: what was generated, why it is wrong, how you found it, the fix, and the rule that would have prevented it. The example is the colours; yours can be any finding from your diff. The Rule field is the bridge to act four: a rule only helps if it ends up in CLAUDE.md. Prompt 3.4, Edit: Add an entry to REVIEW_LOG.md with the fields Generated, Why wrong, Found by, Fix and Rule, for the literal colours in the bad run. Keep the existing entry. Expected: REVIEW_LOG.md gains "## 2 · Colours copied from the screenshot": Generated (the Color(0xFF…) lines and their files), Why wrong (right in light only; the brand colour now lives in several places), Found by (UI checklist #1 and the Dark preview), Fix (MaterialTheme.colorScheme.primaryContainer and friends), Rule (UI rules: colours come from MaterialTheme only). Then 3.5 parks the experiment: the bad run is committed on its branch, so we can score it at the end of act four, and main goes back to the act two state, keeping only your log. Prompt 3.5, Shell: git add -A && git commit -qm "Bad run" && git switch main && git checkout bad-run -- REVIEW_LOG.md. Expected: The bad run is committed on bad-run, main is checked out, and REVIEW_LOG.md is brought over: git status shows it modified, nothing else.
+
+### Act: 04 Fix
+
+#### Slide 38: The agentic fix
+
+On the slide:
+
+```text
+04
+Same screens: a spec, UI rules, a component plan from the screenshot, previews as the review.
+```
+
+Lecturer: Act four. Same screens, done the way you will do them in your project: a spec that names every configuration, UI rules in CLAUDE.md, a component plan made from the screenshot, and previews as the review surface. The tool of the day: give the agent the design, not only the picture of it.
+
+#### Slide 39: SPEC.md: Look and feel
+
+On the slide:
+
+```text
+04 · The agentic fix
+### Look and feel (lecture 4)
+-
+Item card: label, title (2 lines, then …), place, time, arrow. One touch target.
+-
+Profile: initials avatar, name, faculty, two numbers, their reports.
+-
+Brand colours in light and dark. No dynamic colour.
+-
+English and Hebrew; what people typed stays as typed.
+Acceptance
+1
+Light and dark: readable; no colour outside ui/theme/.
+2
+Hebrew: all app text Hebrew, mirrored, arrow left.
+3
+Font 200%: nothing cut; long title → 2 lines + …
+4
+320 dp and tablet: nothing cut; ≤ 600 dp wide.
+5
+Targets ≥ 48 dp; meaningful icons described.
+6
+Plurals: "1 item", "2 items", and Hebrew forms.
+Prompt 4.1 · Edit
+> Insert docs/spec-look.md into SPEC.md under Features, right after Where, and delete the lecture 4 line under Later. Change nothing else.
+Expect · SPEC.md gains "Look and feel (lecture 4)" with six acceptance checks.
+```
+
+Lecturer: Step one of the fix: say what we want, before anyone writes code. The starter has the text in docs/spec-look.md, so nobody types it in class; on your own project you write it yourself. On the left, the feature: what the item card and the profile show, the brand colours in light and dark with no dynamic colour, and English and Hebrew, with what people typed left alone. On the right, the part that matters: six acceptance checks, each one a configuration you can switch to and look at. Light and dark. Hebrew. Font size 200. A small phone and a tablet. Touch targets and descriptions. Plurals. Every one of those is a phone the bad run never imagined. Prompt 4.1, Edit: Insert docs/spec-look.md into SPEC.md under Features, right after Where, and delete the lecture 4 line under Later. Change nothing else. Expected: SPEC.md now has the section "Look and feel (lecture 4)" after Where: the item card, the profile, brand colours without dynamic colour, English and Hebrew, then acceptance 1-6 (light and dark, Hebrew, 200%, 320 dp and tablet, 48 dp targets and content descriptions, plurals). The line "The item card, details and profile screens, the theme and Hebrew (lecture 4)." is gone.
+
+#### Slide 40: CLAUDE.md: UI rules
+
+On the slide:
+
+```text
+04 · The agentic fix
+## UI rules
+- Colours, type and shapes from MaterialTheme only.
+- Spacing from MaterialTheme.spacing; no fixed height on text.
+- Every string in resources, with Hebrew; counts use plurals.
+- Material 3 only; no XML layouts, no View Binding.
+- start/end; directional icons autoMirrored.
+- Size, clickable, then padding; targets ≥ 48 dp.
+- Small components, each with @ThemePreviews.
+checklist #1
+checklist #2
+checklist #3
+checklist #4
+checklist #6
+checklist #5 #7
+checklist #8
+Prompt 4.2 · Edit
+> Append docs/ui-rules.md to the end of CLAUDE.md. Change nothing else. Then I will type /clear.
+Expect · CLAUDE.md ends with "UI rules". After /clear the agent starts fresh with the new rules.
+```
+
+Lecturer: Step two: rules. The spec says what these screens look like; CLAUDE.md says how every screen in this project is built, and the agent reads it at the start of every conversation. Here they are, shortened; the full text is in docs/ui-rules.md. On the right, the checklist item each rule prevents. Colours, type and shapes from the theme only. Spacing from the spacing scale, and no fixed height on anything with text. Strings in resources with Hebrew, and plurals for counts. Material 3 only. Start and end, and mirrored arrows. Modifier order and 48 dp. And small components, each with ThemePreviews, so that every component is reviewed in six configurations before it is used. After appending, type /clear, so the next prompt starts a fresh conversation that loads the new CLAUDE.md. Prompt 4.2, Edit: Append docs/ui-rules.md to the end of CLAUDE.md. Change nothing else. Then I will type /clear. Expected: CLAUDE.md gains the UI rules section (theme only, spacing tokens, no fixed text heights, strings and plurals in English and Hebrew, Material 3 only, start/end and autoMirrored, modifier order and 48 dp, small components with @ThemePreviews, vector icons with content descriptions). Then /clear drops the bad run from the conversation.
+
+#### Slide 41: The design, not the picture
+
+On the slide:
+
+```text
+04 · The agentic fix
+Colour · light, dark
+primaryContainer
+tertiaryContainer
+surfaceCont…Highest
+onSurfaceVariant
+Shape
+small · 8
+medium · 12
+large · 16
+Type
+titleMedium · bodyMedium
+Size
+Spacing 4 · 8 · 12 · 16 · 24 · 32
+Icons 20 / 24, avatar 64
+Targets ≥ 48
+Content ≤ 600 wide
+Prompt 4.3 · Ask
+> Read CLAUDE.md and ui/theme/. List what a screen may use for colour, type, shape and spacing, and three things it may never write. Change no files.
+Expect · colorScheme.*, typography.*, shapes.*, spacing.*. Never Color(0x…), …sp, or a made-up dp gap.
+```
+
+Lecturer: This is the design. The screenshot is one picture of it; docs/design-tokens.md is the thing itself: colour roles for light and dark, three corner sizes, the type roles, a spacing scale, and the sizes of things: 20 and 24 dp icons, a 64 dp avatar, 48 dp touch targets, 600 dp of content on a tablet. In act two all of it went into ui/theme. Now we check that the agent knows it is there, with an Ask prompt, before it writes a line. The answer you want: screens read colorScheme, typography, shapes and spacing, and never write a hex colour, a font size in sp, or a gap the scale does not have. If its answer is vague, the rules are not loaded: check that you typed /clear. Prompt 4.3, Ask: Read CLAUDE.md and ui/theme/. List what a screen may use for colour, type, shape and spacing, and three things it may never write. Change no files. Expected: Colour: MaterialTheme.colorScheme roles (primaryContainer for Found, tertiaryContainer for Lost, surfaceContainer for stat cards…). Type: MaterialTheme.typography roles (titleMedium, bodyMedium, labelMedium, headlineSmall, titleLarge, headlineMedium). Shape: MaterialTheme.shapes small, medium, large. Spacing: MaterialTheme.spacing xs-xxl, and ContentMaxWidth for wide screens. Never: Color(0x…) outside ui/theme, fontSize = …sp, RoundedCornerShape in a screen, an invented padding like 10.dp, a fixed height on text, a string literal on screen, left/right.
+
+#### Slide 42: Screenshot → components
+
+On the slide:
+
+```text
+04 · The agentic fix
+ProfileHeader
+ProfileStats
+ItemCard (reused)
+NavigationBar
+A plan you accept
+1
+Profile model + SampleProfile; initials() with a test
+2
+ProfileHeader(profile): avatar, name, faculty
+3
+ProfileStats(reported, returned)
+4
+ProfileScreen(profile, reports) reuses ItemCard
+5
+Each: theme tokens, string keys, @ThemePreviews
+Prompt 4.4 · Plan
+> Break docs/mock-profile.png into components. For each: name and file, parameters, the theme tokens it uses, its string keys, and whether ItemCard already covers it. Then the order to build them. Don't write code.
+Expect · Header, stats, screen; ItemCard reused; a Profile model and a tested initials(); build order card first.
+```
+
+Lecturer: Step three: read the screenshot as components, before any code. This is the skill the bad prompt skipped. On the left, the profile mock, outlined: a header with the avatar, name and faculty; a stats row; the reports, which are our ItemCard, already built and reviewed; and the bottom bar. On the right, the plan you want back: a Profile model with sample data, and the initials as a pure function with a unit test, because Noa Levi becomes NL and a one-word name or a Hebrew name must work too. Then the header, the stats and the screen, each with its tokens, its string keys and its previews. If the plan writes its own card, or puts numbers and names into the screen, push back and quote the rule. In Claude Code, Shift and Tab switches to plan mode. Prompt 4.4, Plan: Break docs/mock-profile.png into components. For each: name and file, parameters, the theme tokens it uses, its string keys, and whether ItemCard already covers it. Then the order to build them. Don't write code. Expected: A plan with: Profile data class + SampleProfile (profile/Profile.kt); initials(name) pure, with a unit test; ProfileHeader(profile) (avatar 64 dp primary circle with onPrimary initials, name titleLarge, faculty bodyMedium onSurfaceVariant; spacing.l); ProfileStats(reported, returned) (two Surfaces surfaceContainer, shapes.medium, numbers headlineMedium in primary; keys profile_reported, profile_returned); ProfileScreen(profile, reports) (title profile_title headlineSmall, My reports profile_my_reports, ItemCards; ContentMaxWidth, centred, vertical scroll); ItemCard reused as is after its restyle. Order: restyle ItemCard, ProfileHeader, review previews, ProfileStats, ProfileScreen. Hebrew keys for every new string. What it can get wrong: Plans a new card for the reports instead of reusing ItemCard; plans the bottom bar inside ProfileScreen; skips Hebrew.
+
+#### Slide 43: The preview ladder
+
+On the slide:
+
+```text
+04 · The agentic fix
+Prompt 4.5 · Edit
+> Restyle item/ItemCard.kt to match docs/mock-item-card.png, using only the theme and the UI rules. Then run ./gradlew test.
+Expect · A StatusLabel in its token colours, typography roles, spacing tokens, place limited to two lines.
+Prompt 4.6 · Edit
+> Build the first component of the plan, profile/ProfileHeader.kt, with @ThemePreviews. Initials come from a pure function initials(name) with a unit test. Stop after this component.
+Expect · Profile + SampleProfile, initials() with 4 tests, ProfileHeader with six previews. Nothing else.
+Prompt 4.7 · You
+> Open the six previews of ProfileHeader. Check each against the mock and the six acceptance checks in SPEC.md, and write down one thing to fix.
+Expect · Six renders. Look hardest at Font 200% (long faculty line) and Hebrew (avatar moves to the right).
+```
+
+Lecturer: The ladder: one component at a time, and its previews are the review. Rung one restyles our own ItemCard to the mock, through the theme only. Prompt 4.5, Edit: Restyle item/ItemCard.kt to match docs/mock-item-card.png, using only the theme and the UI rules. Then run ./gradlew test. Expected: ItemCard now uses MaterialTheme.spacing.l padding, spacedBy(spacing.m) and spacing.xs, title titleMedium, details bodyMedium in onSurfaceVariant with maxLines 2, icons tinted onSurfaceVariant, and a new StatusLabel(status): a Surface with shapes.small, primaryContainer/onPrimaryContainer for Found and tertiaryContainer/onTertiaryContainer for Lost, text labelMedium. Only dp literal left: the 20 dp icon size from the tokens. Tests green. Rung two builds the first new component of the plan and stops, so you can look before the next one is built on top of it. Prompt 4.6, Edit: Build the first component of the plan, profile/ProfileHeader.kt, with @ThemePreviews. Initials come from a pure function initials(name) with a unit test. Stop after this component. Expected: profile/Profile.kt: data class Profile(name, faculty, reported, returned), SampleProfile (Noa Levi, Computer Science, year 2, 12, 9) and initials(name): first letter of the first two words, upper-cased, "?" when blank. app/src/test/…/profile/InitialsTest.kt: NL, MB, Hebrew נל, one word, extra spaces, blank. profile/ProfileHeader.kt: Row with a 64 dp Box (background(colorScheme.primary, CircleShape)) holding the initials in titleLarge onPrimary, then the name (titleLarge) and faculty (bodyMedium, onSurfaceVariant), spacedBy(spacing.l); one @ThemePreviews function. What it can get wrong: Builds the stats and the screen too; computes initials inside the composable (no test); uses a fixed Modifier.size on the name. Rung three is yours, not the agent's: open the six previews and compare them with the mock and with the six acceptance checks. Look hardest at the font 200 preview and the Hebrew one. Prompt 4.7, You: Open the six previews of ProfileHeader. Check each against the mock and the six acceptance checks in SPEC.md, and write down one thing to fix. Expected: Light matches the mock. Dark: primary circle in light teal with dark initials. Hebrew: the avatar is on the right and the text right-aligned, the name stays as typed. Font 200%: the faculty wraps; nothing is cut. Small phone: fits. Tablet: the header is fine, the width is the screen's job. If something is wrong, say it in one prompt to the agent before moving on. Stopping after each component feels slow; it is faster than reviewing a whole screen in which the same mistake is repeated twelve times.
+
+#### Slide 44: Live: same screens, done right
+
+On the slide:
+
+```text
+04 · The agentic fix
+0:00
+Spec, rules, /clear, tokens (4.1-4.3)
+2:00
+Component plan from the mock (4.4)
+5:00
+Card and header, previews checked (4.5-4.7)
+9:00
+Stats, screen, feed, bar (4.8, 4.9)
+12:00
+Literal check, then git diff (4.10)
+~14
+minutes, live, mostly previews
+Prompt 4.8 · Edit
+> Build the rest of the plan: ProfileStats, then ProfileScreen(profile, reports) in profile/, each with @ThemePreviews. Content at most 600 dp wide and centred. Then ./gradlew test.
+Expect · ProfileStats.kt, ProfileScreen.kt, 4 new strings in English and Hebrew, ContentMaxWidth. Tests green.
+Prompt 4.9 · Edit
+> Create home/FeedScreen.kt with the title, the plural count and SampleItems as ItemCards in a scrolling Column. In MainActivity.kt, add a NavigationBar with Feed, Report and Profile, icons from res/drawable, keeping the tab with rememberSaveable.
+Expect · Feed, Report and Profile in a bottom bar. The selected tab survives rotation. Strings in both languages.
+```
+
+Lecturer: The live run, about fourteen minutes, on the main branch: the act two state plus the review log. The stopwatch starts by itself; tap it to pause. Zero: the spec and the rules go in, /clear, and the tokens question. Two minutes: the component plan, in plan mode; check it against the previous slides and push back. Five: the card and the header, one at a time, with their previews checked by you. Nine: the rest of the plan, the stats and the screen, then the feed and a real bottom bar. Prompt 4.8, Edit: Build the rest of the plan: ProfileStats, then ProfileScreen(profile, reports) in profile/, each with @ThemePreviews. Content at most 600 dp wide and centred. Then ./gradlew test. Expected: profile/ProfileStats.kt: two StatCards (Surface surfaceContainer, shapes.medium, number headlineMedium in primary, label bodyMedium) with weight(1f) and spacedBy(spacing.m). profile/ProfileScreen.kt: Box(fillMaxSize, TopCenter) › Column(widthIn(max = ContentMaxWidth), fillMaxWidth, verticalScroll, padding(spacing.l), spacedBy(spacing.l)) with the title, ProfileHeader, ProfileStats, My reports and the person's ItemCards. ContentMaxWidth = 600.dp is added to ui/theme/Spacing.kt. profile_title, profile_reported, profile_returned and profile_my_reports in both strings.xml files. Tests green (19 in the reference). What it can get wrong: Writes 600.dp inline in the screen; uses a LazyColumn (fine, but that is lecture 5, and it cannot sit inside a verticalScroll); forgets the Hebrew strings. Prompt 4.9, Edit: Create home/FeedScreen.kt with the title, the plural count and SampleItems as ItemCards in a scrolling Column. In MainActivity.kt, add a NavigationBar with Feed, Report and Profile, icons from res/drawable, keeping the tab with rememberSaveable. Expected: home/FeedScreen.kt: the same centred, 600 dp, scrolling Column as the profile, with feed_title and pluralStringResource(R.plurals.feed_found_count, count, count), then one ItemCard per item. MainActivity.kt: a private enum class Tab(label, icon) with Feed (ic_feed), Report (ic_add), Profile (ic_person), var tab by rememberSaveable { mutableStateOf(Tab.Feed) }, Scaffold(bottomBar = { NavigationBar { … NavigationBarItem(selected, onClick, icon, label) } }) and a when (tab) that shows FeedScreen, ReportScreen or ProfileScreen with the Scaffold's inner padding. nav_* and feed_* strings in English and Hebrew. The lifecycle logs in MainActivity stay. What it can get wrong: Adds Navigation Compose (that is lecture 6); uses remember (the tab resets on rotation); gives each NavigationBarItem icon a contentDescription that repeats its label. The bottom bar keeps the selected tab with rememberSaveable for now; lecture six replaces it with Navigation Compose. And the feed is a plain scrolling Column of four sample items; lists that scale are lecture five. Twelve: the literal check, next slide. If the live run goes wrong, that is fine: the previews will show where.
+
+#### Slide 45: Every literal, accounted for
+
+On the slide:
+
+```text
+04 · The agentic fix
+Allowed by the rules
+20.dp, 24.dp icons · 64.dp avatar
+ContentMaxWidth = 600.dp
+Color(0x…) inside ui/theme/Color.kt
+Tag names, the geo: URI, user data
+A finding
+Color(0x…) in a screen
+fontSize = 18.sp
+padding(13.dp), height(96.dp) on text
+"Found", "$count items"
+Prompt 4.10 · Ask
+> Show me every literal colour, dimension and string in git diff HEAD, with file and line, and say for each whether the UI rules allow it. Change no files.
+Expect · Colours: none. Dimensions: 20 dp icons, 64 dp avatar, 600 dp max width, all token sizes. Strings: none.
+The agent's list is a map, not a proof: open two of the lines it names, and grep -rn "Color(0x" app/src yourself.
+```
+
+Lecturer: The last rung: every literal accounted for. A literal is a value typed straight into the code: a colour, a number with dp or sp, a string in quotes. Some are allowed by the rules: the sizes of things that come from the tokens file, the content max width, the colours inside Color.kt, which is the one place they live, and things that are not user-facing text. Everything else is a finding: a hex colour in a screen, a font size, a gap not on the scale, a fixed height on text, an English sentence. Ask the agent to list them all in the diff with a verdict each. Then do not trust the list: open two of the lines it names, and run one grep yourself. Prompt 4.10, Ask: Show me every literal colour, dimension and string in git diff HEAD, with file and line, and say for each whether the UI rules allow it. Change no files. Expected: Colours: none outside ui/theme (Color.kt is not in this diff). Dimensions: Modifier.size(20.dp) for the detail icons and size(64.dp) for the avatar (sizes of things from design-tokens.md: allowed), ContentMaxWidth = 600.dp in ui/theme (allowed). No padding or gap literals: all spacing.*. Strings: none on screen; the sample data (names, faculty) is data. If the live run left a 16.dp or a "Reported" literal, this is where it shows up: fix it with one prompt and run 4.10 again.
+
+#### Slide 46: Score both runs
+
+On the slide:
+
+```text
+04 · The agentic fix
+01
+Colours only from MaterialTheme
+02
+Spacing and sizes from tokens; no fixed height on text
+03
+Every string in resources, with its Hebrew
+04
+Material 3 imports only
+05
+Modifier order: size, clickable, then padding
+06
+start/end, and arrows that mirror
+07
+Touch targets at least 48 dp
+08
+Every component has @ThemePreviews
+Tick = check passed. Which run could you ship?
+Bad run
+Fixed run
+```
+
+Lecturer: Score both runs against the same eight checks: the bad run on its branch and the fixed run on main. Tap a box to cycle it: question mark, tick, cross. A tick means the check passed. Do it with the room, one check at a time, and for each one open the Dark, Hebrew or Font 200 preview that proves it. The fixed run should be eight out of eight; if it is not, that is a finding for the log, and a rule that needs sharper wording. The point is not that the second agent was smarter. It was the same model. The difference is the design instead of the picture, the rules, a component plan you checked, and previews you looked at.
+
+### Act: 05 State
+
+#### Slide 47: State that lives
+
+On the slide:
+
+```text
+05
+What the screen remembers between moments: six state bugs, six fixes, then the real feed.
+```
+
+Lecturer: Act five. A screenshot shows one moment; state is what the screen remembers between moments. This act is hands on: six small state bugs that agents write all the time, each fixed by pasting one line, then the real feed and an item screen built with the rules.
+
+#### Slide 48: How long does it live?
+
+On the slide:
+
+```text
+05 · State that lives
+Recompose
+Leave screen
+Rotate
+Process death
+val x = 0
+No state: the UI never reads a change
+–
+–
+–
+–
+mutableStateOf(0)
+Without remember: a new one on every run
+✗
+✗
+✗
+✗
+remember { mutableStateOf(0) }
+Kept in the composition
+✓
+✗
+✗
+✗
+rememberSaveable { … }
+Also written to the saved Bundle
+✓
+✗
+✓
+✓
+ViewModel
+Lecture 7: outlives the screen's composition
+✓
+✓
+✓
+✗
+Room, DataStore
+Lecture 8: on disk, for good
+✓
+✓
+✓
+✓
+Today: the two orange rows. Ask of every value: who must still see it, and after what?
+```
+
+Lecturer: The one table for this act. Across the top, four things that happen to a screen: it recomposes because state changed; you leave it, for example by switching tabs, so the composable leaves the composition; the phone rotates, so the Activity is recreated, as you saw in lecture 3; and Android kills the process in the background and later restores it. Down the side, where a value can live. A plain val is not state at all: change it and nothing redraws. mutableStateOf on its own is state, but without remember the composable makes a new one every time it runs, so it resets on the very next recomposition. remember keeps the object in the composition: it survives recomposition and nothing else. rememberSaveable also writes the value into the same saved Bundle the Activity uses, so it survives rotation and process death, but only for types a Bundle can hold. The ViewModel and the database are lectures 7 and 8; they are here so you see that leaving the screen is a different event. In our app a tab switch disposes the feed, so even rememberSaveable state resets; navigation in lecture 6 keeps it per screen. The question to ask of every value, and to make the agent answer: who must still see it, and after what?
+
+#### Slide 49: Hands on: the State lab
+
+On the slide:
+
+```text
+05 · State that lives
+State lab
+1 Count
+2 Rotate
+3 Filter
+Blue water bottle was returned
+0 people said thanks
+Say thanks
+examples/state/StateLab.kt · six ❌ lines
+1
+ThanksCounter
+stays at 0
+2
+SearchField
+text gone on rotate
+3
+MatchCount
+count never changes
+4
+PickedItem
+crash on rotate
+5
+ScrollToTop
+recomposes per row
+6
+SavedStars
+star jumps rows
+Prompt 5.1 · You
+> Open the State lab icon on the emulator (or the previews of examples/state/StateLab.kt in Interactive mode). Demo 1: tap Say thanks.
+Expect · Six demos in chips. Demo 1 stays at "0 people said thanks" however often you tap.
+Prompt 5.2 · Ask
+> In examples/state/StateLab.kt, for each ❌ line, say what the user sees and whether a tap, typing, rotation or scrolling breaks it. Change no files.
+Expect · Six findings: stuck at 0, text lost, stale count, crash, extra recompositions, stars jump.
+```
+
+Lecturer: Hands on. The starter you downloaded has a State lab: examples/state/StateLab.kt, with its own launcher icon on the emulator so a rotation test does not touch the app. Six tiny screens, each with exactly one state bug, each a bug I have seen agents write many times. Every one of them looks perfect in a screenshot and in a static preview. The bug only appears when you tap, type, rotate or scroll: that is why you cannot review UI state from a picture. First open it and try demo 1. Then ask the agent to explain all six without changing anything; CLAUDE.md tells it the ❌ code in examples is the lesson. Then we fix them by hand, one line each, from the slides. Every fix has a Copy button that copies the code. Prompt 5.1, You: Open the State lab icon on the emulator (or the previews of examples/state/StateLab.kt in Interactive mode). Demo 1: tap Say thanks. Expected: The starter has a second launcher icon, State lab (examples/state/StateLabActivity, the one exception to "one Activity" in CLAUDE.md). It shows chips 1 Count … 6 Stars and one demo below. Each demo looks right before you touch it; that is the point. Prompt 5.2, Ask: In examples/state/StateLab.kt, for each ❌ line, say what the user sees and whether a tap, typing, rotation or scrolling breaks it. Change no files. Expected: 1 ThanksCounter: mutableStateOf without remember, a new state at 0 on every recomposition (Studio already underlines it). 2 SearchField: remember survives recomposition but not the Activity being recreated, so rotation clears the text. 3 MatchCount: remember with no key keeps the first result forever. 4 PickedItem: rememberSaveable of an Item; Item is not Parcelable, so saving the state (rotation, Home) throws IllegalArgumentException: cannot be saved using the current SaveableStateRegistry. 5 ScrollToTop: reading firstVisibleItemIndex in the composable recomposes the whole screen for every row; the counter shows it. 6 SavedStars: items() without a key ties each row's remembered state to a position, so reordering moves the star to another item. What it can get wrong: Says the code is fine because it compiles and the previews render; or "fixes" the ❌ lines (CLAUDE.md says examples are the lesson).
+
+#### Slide 50: remember: one state object, kept
+
+On the slide:
+
+```text
+05 · State that lives
+❌ StateLab.kt · ThanksCounter
+@Composable
+fun ThanksCounter(modifier: Modifier = Modifier) {
+  var thanks by mutableStateOf(0)
+  Text("$thanks people said thanks")
+  Button(onClick = { thanks++ }) { … }
+✅ Paste this · 5.3
+var thanks by remember { mutableStateOf(0) }
+// survives recomposition, not rotation
+Start
+0 people said thanks
+Tap three times ✗
+0 people said thanks
+Pasted, tap three times ✓
+3 people said thanks
+Prompt 5.3 · Paste
+> In ThanksCounter, replace the ❌ line with this one. Tap Say thanks three times.
+Expect · 3 people said thanks. Then rotate: back to 0. remember survives recomposition, not rotation.
+```
+
+Lecturer: Bug 1, the one Android Studio already underlines. mutableStateOf creates a state object. Tapping changes it, the change schedules a recomposition, and the recomposition runs the function again, which creates a brand new state object starting at zero. So the count is always zero. remember stores the object in the composition the first time and hands back the same object on every later run. That is all it does: rotate now, and the count is zero again, because rotation throws the whole composition away. That is the next slide.
+
+#### Slide 51: rememberSaveable: survives rotation
+
+On the slide:
+
+```text
+05 · State that lives
+❌ StateLab.kt · SearchField
+@Composable
+fun SearchField(modifier: Modifier = Modifier) {
+  var query by remember { mutableStateOf("") }
+  OutlinedTextField(value = query,
+    onValueChange = { query = it }, …)
+✅ Paste this · 5.4
+var query by rememberSaveable { mutableStateOf("") }
+// in the saved Bundle: rotation, process death
+Type bottle
+bottle
+Rotate ✗
+Search lost and found
+Pasted, rotate ✓
+bottle
+Prompt 5.4 · Paste
+> In SearchField, replace the ❌ line with this one. Type bottle, then rotate the emulator.
+Expect · The text survives rotation: rememberSaveable writes it into the saved-instance Bundle.
+```
+
+Lecturer: Bug 2 is the most common one in agent code, because the agent's own test, a preview or a screenshot, never rotates. remember lives in the composition; rotation recreates the Activity, as in lecture 3, so the composition starts from nothing and the text is gone. rememberSaveable keeps the value in the composition and also writes it into the saved-instance Bundle, so it comes back after rotation, after a dark mode or language switch, and after Android kills the app in the background. Rule of thumb: anything the user typed, picked, scrolled to or opened is saveable.
+
+#### Slide 52: remember(key): a cache needs its inputs
+
+On the slide:
+
+```text
+05 · State that lives
+❌ StateLab.kt · MatchCount
+var query by rememberSaveable { mutableStateOf("") }
+val matches = remember {
+  items.filter { it.title.contains(query, true) } }
+Text("${matches.size} of ${items.size} items match")
+✅ Paste this · 5.5
+val matches = remember(items, query) {
+  items.filter {
+    it.title.contains(query, ignoreCase = true) } }
+// or no cache: val matches = items.filter { … }
+Start
+4 of 4 items match
+Type card ✗
+card
+4 of 4 items match
+Pasted, type card ✓
+card
+1 of 4 items match
+Prompt 5.5 · Paste
+> In MatchCount, replace the ❌ line with this one. Type card.
+Expect · 1 of 4 items match: Student card. The cache is thrown away whenever items or query change.
+```
+
+Lecturer: Bug 3. remember with no key computes once and keeps the answer for as long as the composable lives. The query changes, the function runs again, and remember hands back the first answer. remember is a cache, and a cache must know its inputs: remember(items, query) throws the old answer away whenever either key changes. For four items, or forty, plain val matches = items.filter is fast enough and cannot go stale; cache only when it is expensive, and then key every input. Agents add remember to look efficient. Ask what its keys are.
+
+#### Slide 53: rememberSaveable holds Bundle types
+
+On the slide:
+
+```text
+05 · State that lives
+❌ StateLab.kt · PickedItem
+var picked by rememberSaveable {
+  mutableStateOf<Item?>(null) }
+FilterChip(selected = picked == item,
+  onClick = { picked = item }, …)
+✅ Paste this · 5.6
+var pickedId by rememberSaveable {
+  mutableStateOf<Int?>(null) }
+val picked = items.firstOrNull {
+  it.id == pickedId }
+// and: onClick = { pickedId = item.id }
+Pick Blue water bottle
+This is mine: Blue water bottle
+Rotate ✗
+Lost & Found keeps stopping
+IllegalArgumentException: … cannot be saved
+Pasted, rotate ✓
+This is mine: Blue water bottle
+Prompt 5.6 · Paste
+> In PickedItem, replace the ❌ lines with these, and make onClick { pickedId = item.id }. Pick one, rotate.
+Expect · No crash: the Bundle holds an Int. The picked item is looked up again after rotation.
+```
+
+Lecturer: Bug 4 is a crash, and it is the one that ships, because it needs a rotation or the Home button to appear. The agent fixed bug 2 everywhere by switching to rememberSaveable, including for a whole Item. A Bundle holds numbers, strings, enums, Parcelables and Serializables; our Item is none of those. Saving happens when the Activity saves its state, so the app runs fine until you rotate: then IllegalArgumentException, cannot be saved using the current SaveableStateRegistry. The simplest fix is always true: save the id, an Int, and look the item up again. A Parcelable or a custom Saver also work. Remember this one: the item screen at the end of the act uses exactly this pattern.
+
+#### Slide 54: derivedStateOf: recompose less
+
+On the slide:
+
+```text
+05 · State that lives
+❌ StateLab.kt · ScrollToTop
+val listState = rememberLazyListState()
+val showButton = listState.firstVisibleItemIndex > 2
+if (showButton) SmallFloatingActionButton(…)
+✅ Paste this · 5.7
+val showButton by remember {
+  derivedStateOf {
+    listState.firstVisibleItemIndex > 2 } }
+// index 0 1 2 3 4 … → F F F T T …
+"Composed N times" after scrolling 40 rows
+❌ before
+≈ 40
+✅ after
+2
+Prompt 5.7 · Paste
+> In ScrollToTop, replace the ❌ line with this one (Alt+Enter imports derivedStateOf). Scroll slowly again.
+Expect · The counter stops climbing: the screen recomposes when the Boolean flips, not for every row.
+```
+
+Lecturer: Bug 5 is not visible at all: the screen works. Reading firstVisibleItemIndex directly in the composable subscribes the whole function to it, and the index changes for every row that scrolls past, so the whole screen recomposes forty times to compute a Boolean that changed once. The counter in the lab shows it; so do the recomposition counts in the Layout Inspector. derivedStateOf computes the Boolean from the state inside it, and only tells the composable when the Boolean itself changes. Use it when a value changes far less often than the state it reads: a scroll position to show-or-hide, a text to is-it-valid. Do not use it for every computed value: derivedStateOf over plain parameters never updates, and over values that change just as often it only adds cost.
+
+#### Slide 55: Lazy lists need keys
+
+On the slide:
+
+```text
+05 · State that lives
+❌ StateLab.kt · SavedStars
+LazyColumn {
+  items(shown) { item -> StarRow(item) }
+}
+// StarRow: var starred by remember { … }
+✅ Paste this · 5.8
+items(shown, key = { it.id }) {
+  item -> StarRow(item) }
+// StarRow: var starred by rememberSaveable { … }
+Star the bottle
+Blue water bottle
+★
+Student card: Omer Katz
+☆
+AirPods case (white)
+☆
+Newest first ✗
+Black Lenovo laptop charger…
+★
+AirPods case (white)
+☆
+Student card: Omer Katz
+☆
+Pasted, newest first ✓
+Black Lenovo laptop charger…
+☆
+AirPods case (white)
+☆
+… Blue water bottle
+★
+Prompt 5.8 · Paste
+> In SavedStars, replace the ❌ line with this one, and in StarRow use rememberSaveable. Star a row, flip Newest first.
+Expect · The star moves with its item. With rememberSaveable it also survives scrolling away and rotation.
+```
+
+Lecturer: Bug 6 is the list version of all of the above. A LazyColumn without keys identifies each row by its position. StarRow remembers starred, so the star belongs to row one, not to the bottle; reverse the list and the star now sits on the laptop charger. Filtering, inserting and deleting do the same, and so does a list that updates from the network. key = { it.id } ties each row, and everything it remembers, to its item. With rememberSaveable the star also survives scrolling the row off screen and rotation. Keys also let the list animate items to their new places. The lasting home for a star is the data, in a ViewModel or the database, lectures 7 and 8; but every lazy list you ever write passes a key.
+
+#### Slide 56: Make the agent say how long it lives
+
+On the slide:
+
+```text
+05 · State that lives
+docs/state-rules.md → CLAUDE.md
+# State rules
+- Say how long each value must live.
+- Typed, picked, scrolled, opened: rememberSaveable.
+- rememberSaveable holds ids, never items.
+- remember(key): every input is a key.
+- derivedStateOf: fast state to a slow answer.
+- Lazy lists: key = { it.id }.
+- No mutableStateOf without remember.
+Prompt 5.9 · Edit
+> Append docs/state-rules.md to the end of CLAUDE.md. Change nothing else. Then I will type /clear.
+Expect · CLAUDE.md ends with "State rules": seven rules, starting with how long each value must live.
+Prompt 5.10 · Plan
+> Plan a searchable feed for home/FeedScreen.kt over SampleItems.campus: for each piece of state, say how long it must live and which API keeps it. Don't write code.
+Expect · A table: query, filter: rememberSaveable · list: remember(keys) · button: derivedStateOf · rows: key.
+```
+
+Lecturer: Every one of the six bugs came from the same missing sentence: nobody told the agent how long the value had to live. So we add that sentence to the project rules. docs/state-rules.md has seven lines; 5.9 appends them to CLAUDE.md, then /clear so the agent rereads it. Then 5.10, in plan mode, before any code: the feed will get search, filters and a scroll-to-top button, and the plan has to name each piece of state with its lifespan and API. You review a table, not a screenshot. If the plan puts the item list in rememberSaveable, you just saw why that crashes. Prompt 5.9, Edit: Append docs/state-rules.md to the end of CLAUDE.md. Change nothing else. Then I will type /clear. Expected: CLAUDE.md gains the State rules section under the UI rules. After /clear the agent reads both; from now on a prompt that adds state should come back with its lifespan. Prompt 5.10, Plan: Plan a searchable feed for home/FeedScreen.kt over SampleItems.campus: for each piece of state, say how long it must live and which API keeps it. Don't write code. Expected: Search text and Lost/Found filter: rememberSaveable (the user typed or picked them; an enum fits in a Bundle). Filtered list: computed from items, query and filter, remember(items, query, filter) or a pure function. Scroll position: rememberLazyListState (saveable already). Scroll-to-top button: derivedStateOf over firstVisibleItemIndex. Rows: LazyColumn items with key = id. Note: switching tabs disposes the feed, so the query resets; lecture 6's navigation keeps it per screen. What it can get wrong: Puts everything in remember; or puts the Item list into rememberSaveable; or proposes a ViewModel (that is lecture 7).
+
+#### Slide 57: The real feed: lists, text fields, chips
+
+On the slide:
+
+```text
+05 · State that lives
+Found on campus
+8 items found this week
+Search by item or place
+All
+Lost
+Found
+Found
+Blue water bottle
+Library, 2nd floor
+Today, 10:40
+Found
+Student card: Omer Katz
+Cafeteria
+Today, 09:15
+home/FeedScreen.kt · Material 3 parts and their state
+LazyColumn + key
+items(shown, key = { it.id })
+stickyHeader
+search and chips stay on top
+OutlinedTextField
+query: rememberSaveable
+FilterChip
+filter: an enum, rememberSaveable
+remember(keys)
+items.matching(query, filter)
+SmallFloatingActionButton
+derivedStateOf + AnimatedVisibility
+Prompt 5.11 · Edit
+> Build that plan: a LazyColumn feed with keys, a sticky search field and Lost/Found/All filter chips, an empty state and a scroll-to-top button. Filtering is a pure matching() in home/FeedFilter.kt with a test.
+Expect · FeedScreen with stickyHeader, FilterChips, animateItem; FeedFilter.kt + FeedFilterTest; strings EN+HE.
+```
+
+Lecturer: Now the real feed, built from the plan. This is most of the Compose UI kit in one screen. A LazyColumn instead of a scrolling Column, because only the visible cards are composed, with a key on every item. A sticky header with the search field and the filter chips, so they stay on top while the cards scroll under them; it needs its own background or the cards show through. An OutlinedTextField with a search icon, a clear button and the keyboard's search action; FilterChips for All, Lost and Found with a check on the selected one, and a results count as a plural. The filtering itself is a pure function with a unit test, and the screen only remembers its result with every input as a key. And the scroll-to-top button from bug 5, now with derivedStateOf and an animation. Every string in English and Hebrew, every colour from the theme, as in act four. Prompt 5.11, Edit: Build that plan: a LazyColumn feed with keys, a sticky search field and Lost/Found/All filter chips, an empty state and a scroll-to-top button. Filtering is a pure matching() in home/FeedFilter.kt with a test. Expected: home/FeedFilter.kt: enum FeedFilter { All, Lost, Found } and List<Item>.matching(query, filter) (title or place, ignoring case and spaces); FeedFilterTest with 4 tests. FeedScreen: query and filter in rememberSaveable, shown = remember(items, query, filter), LazyColumn(state) with title and FoundBanner items, stickyHeader FeedSearchBar (OutlinedTextField with search and clear icons, ImeAction.Search; a horizontally scrolling row of FilterChips with a check icon and a results plural), FeedEmpty with a reset TextButton, items(shown, key = { it.id }) { ItemCard(…, Modifier.animateItem()) }, and an AnimatedVisibility SmallFloatingActionButton driven by derivedStateOf that animates back to item 0. New drawables ic_search, ic_close, ic_check, ic_arrow_upward. MainActivity passes SampleItems.campus (14 items). What it can get wrong: No key in items(); the query in remember; a fixed height on the header; the header without a background (cards scroll under the text); the filtering inside the composable with no test.
+
+#### Slide 58: One item, full screen
+
+On the slide:
+
+```text
+05 · State that lives
+Item
+Found on campus
+Today, 10:40
+Blue water bottle
+Where
+Library, 2nd floor
+Reported by
+Noa Levi
+This is mine
+Show on the map
+item/ItemDetailScreen.kt
+TopAppBar
+back arrow, autoMirrored
+Surface
+status in primary or tertiaryContainer
+Card + ListItem
+where, when, reported by
+Button → undo
+claimed: rememberSaveable(item.id)
+openItemId
+rememberSaveable of an Int + BackHandler
+Prompt 5.12 · Edit
+> Add item/ItemDetailScreen.kt with @ThemePreviews: status, title, where, when, who, a main action with undo, Show on the map. Open it from feed and profile; back closes it.
+Expect · Detail screen; openItemId in rememberSaveable, a BackHandler; strings EN+HE.
+Prompt 5.13 · Shell
+> ./gradlew test && git add -A && git commit -qm "L4 state"
+Expect · 25 tests green, then one commit: lab fixes, feed and detail screen.
+```
+
+Lecturer: The third screen: one item, full screen. A top app bar with a back arrow that mirrors in Hebrew; a large status block in the item's colour; the title; a card of list items for where, when and who, with the reporter's initials; one main action, This is mine for a found item and I found it for a lost one, which turns into a confirmation with Undo instead of a dialog; and Show on the map. Two pieces of state, both from today. Claimed lives in rememberSaveable keyed by the item, so another item starts fresh. And MainActivity keeps which item is open as an Int in rememberSaveable, bug 4's fix, so rotating on the detail screen keeps you there; the back gesture closes it with a BackHandler until navigation arrives in lecture 6. Prompt 5.12, Edit: Add item/ItemDetailScreen.kt with @ThemePreviews: status, title, where, when, who, a main action with undo, Show on the map. Open it from feed and profile; back closes it. Expected: ItemDetailScreen(item, onBack): TopAppBar with an autoMirrored back arrow, a status Surface in primaryContainer (found) or tertiaryContainer (lost), the title in headlineSmall, a Card of three ListItems (where, when, reported by with initials), Button "This is mine" / "I found it" that turns into a confirmation with Undo (claimed in rememberSaveable(item.id)), and OutlinedButton Show on the map (placeQueryUri in device/Maps.kt, with a test). MainActivity: var openItemId by rememberSaveable { mutableStateOf<Int?>(null) }, BackHandler(enabled = openItem != null), a tab tap closes the detail. What it can get wrong: rememberSaveable of the Item (bug 4 again: a crash on rotation); a back arrow that does not mirror; a second Activity for the detail. Prompt 5.13, Shell: ./gradlew test && git add -A && git commit -qm "L4 state". Expected: BUILD SUCCESSFUL with 25 tests (the 19 from before plus FeedFilterTest 4 and PlaceQueryUriTest 2), then [main …] L4 state.
+
+### Act: 06 Own
+
+#### Slide 59: Verify and own
+
+On the slide:
+
+```text
+06
+Prove it in every configuration: dark, Hebrew, 200%, tablet. Then explain it without the agent.
+```
+
+Lecturer: Act six. The previews are green, but a preview is still a picture. This act runs the configuration matrix on the emulator, measures the touch targets, and ends with explaining the card without the agent.
+
+#### Slide 60: Prove it in every configuration
+
+On the slide:
+
+```text
+06 · Verify and own
+Prompt 6.1 · You
+> In Android Studio, open profile/ProfileScreen.kt and home/FeedScreen.kt in split view. Check all six previews of each against the six acceptance checks in SPEC.md.
+Expect · Twelve renders. Tick each acceptance check, or write down the preview where it fails.
+Prompt 6.2 · Shell
+> adb shell cmd uimode night yes && adb shell settings put system font_scale 2.0
+Expect · The emulator switches to dark mode and double-size text. Walk all three tabs.
+Prompt 6.3 · Shell
+> adb shell cmd locale set-app-locales dev.talzion.lostfound --locales he
+Expect · Only this app switches to Hebrew: mirrored layout, Hebrew labels, arrows pointing left.
+Prompt 6.4 · You
+> Run the app, open Tools › Layout Inspector, and select an item card and a bottom bar item. Read their bounds in dp.
+Expect · Each card is one clickable node of at least 48 dp; each bar item is at least 48 dp tall.
+Review checklist +2: each screen checked in dark, Hebrew, 200% · no literals outside theme and resources.
+```
+
+Lecturer: Prove it in every configuration. Four ways. 6.1: the previews, twelve renders, each acceptance check ticked or the failing preview written down. Prompt 6.1, You: In Android Studio, open profile/ProfileScreen.kt and home/FeedScreen.kt in split view. Check all six previews of each against the six acceptance checks in SPEC.md. Expected: Light and Dark read well; Hebrew is mirrored with Hebrew labels and English data; Font 200% wraps without clipping; Small phone fits; Tablet shows a 600 dp column in the middle. Checks 5 (48 dp, content descriptions) and 6 (plurals) need the device and Layout Inspector: 6.4. 6.2 and 6.3 do the same on the running app, from the terminal, so you do not dig through Settings during class. Dark mode and font size 200 for the whole emulator; Hebrew for this app only, with Android 13's per-app language. Prompt 6.2, Shell: adb shell cmd uimode night yes && adb shell settings put system font_scale 2.0. Expected: No output; the running app recreates (a configuration change, as in lecture 3: Logcat shows onDestroy, onCreate restored=true) and the selected tab survives because of rememberSaveable. Everything readable, nothing clipped. Undo with adb shell cmd uimode night no && adb shell settings put system font_scale 1.0. Prompt 6.3, Shell: adb shell cmd locale set-app-locales dev.talzion.lostfound --locales he. Expected: No output; the app restarts in Hebrew (Android 13+ per-app language, enabled in 2.6). Bottom bar פיד, דיווח, פרופיל; the feed banner "3 פריטים נמצאו השבוע"; item titles stay in English because they are data. Undo with --locales en-US. To undo afterwards: adb shell cmd uimode night no, adb shell settings put system font_scale 1.0, and set-app-locales with en. 6.4 measures instead of guessing: the Layout Inspector shows every node's bounds in dp, so you can see that a card is one clickable node and that a bar item is at least 48 dp tall. Prompt 6.4, You: Run the app, open Tools › Layout Inspector, and select an item card and a bottom bar item. Read their bounds in dp. Expected: The Card is a single clickable node (no separate clickable chevron), well over 48 dp tall. NavigationBarItems are 80 dp tall. The banner is not clickable. In the component tree you can also see Box › Column for the screens and the Row inside each card: the tree from slide 1.2, now on the device. Its 3D view turns the layers apart, like the 3D feed in act 1, with the real bounds. From today two items join the course review checklist: every screen checked in dark, Hebrew and 200 percent, and no literal colour, size or string outside the theme and resources.
+
+#### Slide 61: Explain it without the agent
+
+On the slide:
+
+```text
+06 · Verify and own
+A
+Partner A explains
+ItemCard's modifier chain, outside in, and why Card(onClick) and not .clickable. No agent, no notes.
+B
+Partner B asks
+"Where does this colour come from?" · "What happens in Hebrew?" · "At 200%?"
+Prompt 6.5 · You
+> No agent: read ItemCard's modifier chain aloud from the outside in, and predict what changes if padding moves before the click.
+Expect · Card handles the click on its full size; padding is inside. Moved out: a dead 16 dp border.
+```
+
+Lecturer: Explain it without the agent. Pairs, three minutes each way. Partner A reads ItemCard's modifier chain aloud from the outside in, and says why the card uses Card's own onClick instead of a clickable modifier. Partner B asks: where does this colour come from? What happens in Hebrew? What happens at 200 percent? Then swap, with ProfileHeader. If you cannot answer, that is not a failure; it is the line you read again tonight. This is what you will be asked at the project defense. Prompt 6.5, You: No agent: read ItemCard's modifier chain aloud from the outside in, and predict what changes if padding moves before the click. Expected: Outside in: Card(onClick) receives the caller's modifier and fillMaxWidth, so the whole card is the touch target; inside, Row(padding(spacing.l)) insets the content. If the padding wrapped the Card from outside instead, the card would shrink and the 16 dp around it would not react to taps. Your partner checks your prediction in the interactive preview.
+
+#### Slide 62: Fix the warm-up banner
+
+On the slide:
+
+```text
+Checkpoint 2 · 15 minutes
+Prompt C2.1 · Edit
+> Write home/FoundBanner.kt, a fixed version of review/FoundBanner.kt that follows the UI rules, with @ThemePreviews, and show it in FeedScreen in place of the count line. Leave review/ as it is.
+Expect · Theme colours, the plural string, no fixed height, no left, no arrow (it does nothing yet).
+Prompt C2.2 · You
+> Run the matrix once more on the emulator: light and dark, English and Hebrew, font 100% and 200%. Then reset the emulator with the undo commands from 6.2 and 6.3.
+Expect · Eight combinations, all readable. The emulator is back to light, English, 100%.
+Prompt C2.3 · Shell
+> ./gradlew test && git add -A && git commit -qm "L4 end"
+Expect · Tests green, then one commit: the lecture's end state, lf-l04-end.
+Done when the banner passes all eight checks, the matrix passes, and git log shows L4 end: the lecture's end state.
+```
+
+Lecturer: Checkpoint two, fifteen minutes. The warm-up comes back: write a fixed FoundBanner in the home package, following the UI rules, and show it on the feed. Leave the broken one in review, so you can compare. Check what the agent did with the arrow: the banner does nothing when tapped yet, so the right answer is no arrow and no click at all. An arrow promises a screen that does not exist until lecture six. Prompt C2.1, Edit: Write home/FoundBanner.kt, a fixed version of review/FoundBanner.kt that follows the UI rules, with @ThemePreviews, and show it in FeedScreen in place of the count line. Leave review/ as it is. Expected: home/FoundBanner.kt: FoundBanner(count, modifier) = Surface(secondaryContainer, onSecondaryContainer, shapes.medium, fillMaxWidth) › Text(pluralStringResource(R.plurals.feed_found_count, count, count), titleMedium, padding(spacing.l)). No clickable and no chevron: an arrow would promise a tap that does nothing (lecture 6 can make it open a filtered feed). FeedScreen shows FoundBanner(count = items.count { it.status == ItemStatus.Found }) under the title. review/FoundBanner.kt is unchanged. What it can get wrong: Keeps .clickable {} with an empty lambda (a target that does nothing); keeps the chevron; edits the file in review/. Prompt C2.2, You: Run the matrix once more on the emulator: light and dark, English and Hebrew, font 100% and 200%. Then reset the emulator with the undo commands from 6.2 and 6.3. Expected: Every combination readable, mirrored in Hebrew, nothing clipped at 200%. Reset: adb shell cmd uimode night no && adb shell settings put system font_scale 1.0 && adb shell cmd locale set-app-locales dev.talzion.lostfound --locales en-US. Prompt C2.3, Shell: ./gradlew test && git add -A && git commit -qm "L4 end". Expected: BUILD SUCCESSFUL with 25 tests (ExampleUnitTest 1, StarterBehaviourTest 3, CompassTest 2, MapsTest 2, PlaceQueryUriTest 2, WhereStepTest 4, FeedFilterTest 4, SampleItemsTest 3, InitialsTest 4), then [main …] L4 end. If you fall behind, the course page has this exact state as the lecture 4 end zip, lf-l04-end; next week starts from it.
+
+### Act: Close
+
+#### Slide 63: Your to-do list
+
+On the slide:
+
+```text
+Before the next lecture
+Commit the checkpoints and the State lab: your app is at lf-l04-end.
+Entry 2 in REVIEW_LOG.md, plus one of your own.
+Assignment 1 is out: Tic Tac Toe, in pairs.
+Bookmark the Compose layouts and Material 3 theming guides.
+Next time · Lecture 5
+State and lists
+Today’s state, in depth: hoisting, side effects with LaunchedEffect, and a feed of 1,000 items.
+The trap: an effect that runs on every recomposition, and a list that stutters.
+Project teams should be registered by now; Stage 1 is due before lecture 6.
+```
+
+Lecturer: Before next week. Finish both checkpoints and commit; your app should be at the lecture's end state, lf-l04-end, which is also on the course page if you fell behind. Have review log entry two, and one finding of your own from today. Assignment one is out today: Tic Tac Toe, in pairs, with its own page. Like all four, it is due at the end of the semester, but start it now while today is fresh. Bookmark two guides on developer.android.com: the Compose layouts basics and Material 3 theming in Compose. When the agent claims something about a modifier or a colour role, that is what you check it against. Next week, lecture five, state and lists in depth: today you met remember, rememberSaveable, keys and derivedStateOf; next week, hoisting state out of the screen, side effects such as LaunchedEffect, and a feed of a thousand items that has to stay smooth. Its trap: an effect that runs on every recomposition, and a list that stutters. Final project teams are registered from today, and stage one is due before lecture six.
+
+#### Slide 64: Direct the AI.
+
+On the slide:
+
+```text
+Own your code.
+talzion.dev · @TalZionDev
+Download the PDF
+In the deck: Download at the top right, then PDF.
+llms.txt for your agent
+The whole lecture as text for Claude Code.
+```
+
+Lecturer: That is lecture four. The sentence on the screen is the same every week, and today it meant something you can see: the agent drew the screens, and you proved they hold up in dark mode, in Hebrew, at double font size and on a tablet, which the screenshot never showed. Next week, state and lists. The link at the bottom takes you back to this deck, where the Download menu produces a PDF of every slide. Next to it, llms.txt is the same lecture as one text file for your agent: download it, drop it in your project, and ask Claude Code about any slide. Thank you.

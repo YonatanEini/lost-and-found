@@ -1,0 +1,1418 @@
+# Lecture 5: Skills and state
+
+> Lecture 5 of 11. Mobile Application Development (681180), Colman College, 2026-27 Fall semester. Lecturer: Tal Zion. Android with Jetpack Compose and agentic development with Claude Code. This file is the full lecture deck as text, for coding agents: every slide in order with its on-slide text (code, prompts, tables) and the lecturer's spoken script from the speaker notes.
+
+How to use it: give this file to your agent (for example, put it in your project and say "Read llms.txt, then answer my questions about this lecture"). Ask it to explain a slide, to quiz you, or to connect the lecture to your own code. The slides and the PDF stay the reference; if the agent's answer and a slide disagree, trust the slide and ask in class.
+
+## Acts
+
+- Open (slides 1-4): The warm-up, last week's habit and the plan for today.
+- 01 Skills (slides 5-15): A skill is a procedure the agent loads only when it needs it. This act is how to write one, and test it.
+- 02 PRD + UX (slides 16-27): Two skills for your final project: an idea becomes a PRD, the PRD becomes screens. Built live, tested, then run on your idea.
+- 03 State (slides 28-41): No laptops for this act. Predict what the screen does, vote, then watch it happen.
+- 04 Lists (slides 42-50): A thousand items, one screen of them on the phone. What the lazy list composes, keeps and forgets.
+- 05 Own (slides 51-58): Review a screen with the state checklist, map its state by hand, then take the lab home.
+- Close (slides 59-60): Your to-do list, the next lecture and the PDF.
+
+## Slides
+
+### Act: Open
+
+#### Slide 1: Lecture 5: Skills and state
+
+On the slide:
+
+```text
+Lecture 5
+Skills
+and state.
+Mobile Application Development · Tal Zion · Colman College
+```
+
+Lecturer: Welcome back. Two halves today. The first forty percent is about skills: how you teach the agent a procedure once, so it follows your process every time instead of improvising. You will build two skills with Anthropic's skill-creator, one that turns an app idea into a PRD and one that turns the PRD into screens and wireframes, and you will run the first one on your own project idea before the break. That is your Stage 1 deliverable, due before lecture 6. The second half is state and lists, and it works differently from every lecture so far: for most of it your laptops are closed. You predict what a screen does, you vote, and then the slide shows what really happens. The prompt lab for state goes home with you.
+
+#### Slide 2: Which of these can you test?
+
+On the slide:
+
+```text
+Warm-up · 2 minutes
+A
+The app should be fast and easy to use.
+B
+When a user publishes a report without a title, the app shall show “Add a title” and send nothing.
+C
+Use Firebase Firestore with a ViewModel per screen.
+D
+While offline, the app shall show the last loaded feed and the time it was loaded.
+Pairs
+For each line: could a teammate prove it on a phone, yes or no? If no, what is missing?
+```
+
+Lecturer: Warm-up, two minutes, in pairs. Four lines from four student PRDs. For each one, decide: could a teammate prove it on a phone, yes or no? And if not, what is missing? Don't reveal yet. The answer, B and D yes, A and C no, comes back in act two, and the reasons are the whole point. A has no number and no trigger: fast compared to what, easy for whom. C is not a requirement at all, it is a design decision, and it belongs in the code, not in the PRD. B and D each name a trigger or a condition, and one thing you can see. Today you build a skill that makes the agent write B and D, and push back when you write A or C.
+
+#### Slide 3: Review habit #5
+
+On the slide:
+
+```text
+Last time → today
+Habit #4 · every screen
+Where does this value come from?
+Theme, tokens, resources
+Which configurations did I check?
+Dark, Hebrew, 200%, tablet
+How long must it live?
+remember, rememberSaveable, keys
+Habit #5 · every request to the agent
+Is this a procedure I repeat?
+Then it is a skill, not a long prompt
+Can someone check the result?
+Testable requirements, acceptance criteria
+Who owns this state?
+One owner, one lifetime, on purpose
+```
+
+Lecturer: Last week's habit: three questions for every screen. Where does this value come from, which configurations did I check, and how long must this value live. Keep all three. Ask one pair what the State lab taught them, in one sentence, no names. Today adds three questions for every request you give the agent. Is this a procedure I repeat? If yes, it should be a skill, written and tested once, not a long prompt you retype. Can someone check the result? That is what makes a PRD useful. And who owns this state? That is the second half of today.
+
+#### Slide 4: Five acts, laptops half closed
+
+On the slide:
+
+```text
+Today
+01
+Skills
+What a skill is, skill-creator, testing
+02
+Your PRD and UX skills
+Built live · Checkpoint 1: your Stage 1
+03
+State, predicted
+Vote, then watch it happen
+04
+Lists at scale
+1,000 items, keys, lazy
+05
+Review and own
+State checklist, state map, take-home lab
+You leave with
+Two tested skills in .claude/skills/
+docs/PRD.md for your project (Stage 1)
+A way to design screens with every state
+Who owns each piece of state, and why
+Why a lazy list needs keys
+A take-home lab on the class app
+```
+
+Lecturer: The plan. Act one, skills: what a skill is, where it lives, how it loads, and Anthropic's skill-creator, which builds a skill with you and then tests it against a run without it. Act two, your two skills for the final project: prd-writer and ux-spec, built live, tested, then checkpoint one, where your team runs prd-writer on your own idea. Break. Act three, state, predicted: laptops closed, a prediction and a vote for every idea, then the slide shows what happens. Act four, lists at scale: a thousand items. Break. Act five, review a screen with the state checklist, map its state by hand, and the take-home lab. On the right, what you leave with.
+
+### Act: 01 Skills
+
+#### Slide 5: Skills
+
+On the slide:
+
+```text
+01
+A skill is a procedure the agent loads only when it needs it. This act is how to write one, and test it.
+```
+
+Lecturer: Act one, skills. Until now, every time you wanted the agent to follow a process, you typed it out again, or you put it in CLAUDE.md where it sits in every conversation whether it is needed or not. A skill is the third option: a folder with instructions the agent loads only when the task calls for it.
+
+#### Slide 6: Three places to teach the agent
+
+On the slide:
+
+```text
+01 · Skills
+Rules
+CLAUDE.md
+Loads: Loaded in every session, all of it.
+"Material 3 only. Strings in resources."
+Size: Short. Always true.
+A procedure
+Skill
+Loads: Name + description always; the rest only when the task matches.
+"How we write a PRD, step by step."
+Size: As long as the job needs.
+A worker
+Subagent
+Loads: Its own context window; returns a summary.
+"Review this diff against the checklist."
+Size: Lecture 7.
+Rule of thumb: if you would paste the same paragraph into three prompts, it is a skill.
+```
+
+Lecturer: Three places to teach the agent something. CLAUDE.md holds rules: short sentences that are always true in this project, and it is loaded into every session in full, so every line costs you context all the time. A skill holds a procedure: how we write a PRD, how we add a Room entity. Only its name and one-paragraph description sit in the context; the body loads when a task matches, so it can be as long as the job needs. A subagent is a worker with its own context window, which comes back with a summary. You meet it in lecture seven as the architecture reviewer. Rule of thumb: if you would paste the same paragraph into three different prompts, it should be a skill. The final project asks for at least two skills that you actually used.
+
+#### Slide 7: A skill, taken apart
+
+On the slide:
+
+```text
+01 · Skills
+Level 3
+references/ scripts/ assets/
+Read or run only when a step needs them. Any size.
+Level 2
+SKILL.md body
+Loaded when the skill triggers. Under 500 lines.
+Level 1
+name + description
+Always in context, every session. About 100 words.
+```
+
+Lecturer: Here is a skill taken apart, drawn the way we drew the item card last week: one tray per level of what gets loaded. At the bottom, level one, the name and the description. These two lines from the frontmatter are the only part that is always in the agent's context, in every session, for every skill you have installed. That is why the description matters so much: it is the only thing the agent sees when it decides whether to use the skill. Level two, the body of SKILL.md: the steps. It loads only when the skill triggers. Keep it under about 500 lines. Level three, the bundled files: references the agent reads when a step tells it to, scripts it can run without reading them, and assets like templates that end up in the output. These can be any size, because they cost nothing until they are used. This idea, loading in layers, is called progressive disclosure.
+
+#### Slide 8: SKILL.md: frontmatter, then steps
+
+On the slide:
+
+```text
+01 · Skills
+.claude/skills/prd-writer/SKILL.md
+---
+name: prd-writer
+description: Turns an app idea into a short, testable
+  PRD saved as docs/PRD.md ... Use it whenever someone
+  has an app idea, asks what the app should do, mentions
+  a PRD, requirements, MVP, must-have features ...
+---
+ PRD writer
+You help a student team turn an idea into a PRD they
+can defend. A PRD says what and why, never how ...
+# Two modes
+- Create: follow the steps below.
+- Validate: score it with references/quality-rubric.md
+The description is the trigger
+What it does and when to use it, in the user's words. A little pushy: agents under-use skills.
+Explain why, don't shout
+"A PRD says what, not how, because ..." beats "NEVER write how".
+Point to files
+Templates and rubrics in references/, read when a step needs them.
+```
+
+Lecturer: Here is the top of the skill you will build in act two. A SKILL.md is Markdown with a small YAML header. The header has two fields that matter: name, which is also the folder name and the slash command, and description. Look at the description in orange: it says what the skill does, and then a long list of when to use it, in the words a student would actually type: an app idea, what should the app do, requirements, MVP. Anthropic's own guidance says to make descriptions a little pushy, because agents tend to under-use skills. Below the header, the body: instructions in the imperative, and the reasons behind them. Writing the why makes the agent handle cases you did not foresee; a wall of capital NEVERs makes it brittle. And the body points to files in references, which are read only when a step needs them.
+
+#### Slide 9: Will prd-writer load?
+
+On the slide:
+
+```text
+01 · Skills · predict
+1
+"Write a PRD for our app."
+Yes
+2
+"We want an app for lost items on campus. What should it do?"
+Yes
+3
+"Fix the crash in FeedScreen."
+No
+4
+"Is our MVP too big for two people?"
+Yes
+Vote
+Hands up for each: yes or no.
+Only the description decides. 2 and 4 never say "PRD": the description's "app idea", "what the app should do" and "MVP" catch them.
+```
+
+Lecturer: Predict. The agent sees only prd-writer's name and description. For each prompt, will the skill load? Hands up for yes. One: write a PRD for our app. Obviously yes. Two: we want an app for lost items, what should it do? Most people say no, because it never says PRD. It does load, because the description lists "has an app idea" and "asks what the app should do". Three: fix the crash in FeedScreen. No, and it should not: a skill that triggers on everything is as bad as one that never triggers. Four: is our MVP too big for two people? Yes, MVP is in the description. This is why skill-creator has a separate step that tunes the description against sample prompts, some that should trigger and some that should not.
+
+#### Slide 10: Where skills live
+
+On the slide:
+
+```text
+01 · Skills
+.claude/skills/<name>/
+Project skill
+Committed to git. Your whole team gets it, and the grader sees it.
+~/.claude/skills/<name>/
+Personal skill
+Only you, in every project on your laptop.
+/plugin install …
+Plugin skill
+Installed from a marketplace, like skill-creator.
+Use one by name with /prd-writer, or just describe the task and let the description match it.
+```
+
+Lecturer: Where skills live. A project skill is a folder in .claude/skills inside your repo. It is committed to git, so every teammate gets it on the next pull, and the grader sees it: the final project asks for at least two project skills you actually used, and the commit history shows whether you did. A personal skill sits in the .claude folder in your home directory: it follows you to every project but nobody else gets it. Plugin skills come from a marketplace; skill-creator is one, from Anthropic's official marketplace. You can call any skill by name with a slash, slash prd-writer, or just describe the task and let the description match.
+
+#### Slide 11: Install skill-creator
+
+On the slide:
+
+```text
+01 · Skills · setup
+Prompt 1.1 · Slash
+> /plugin install skill-creator@claude-plugins-official
+Expect · Installed from Anthropic's official marketplace. Restart Claude Code once.
+Prompt 1.2 · Ask
+> Which skills can you use in this project? One line each: its name and when you would use it.
+Expect · skill-creator is listed, with "create, test and improve skills".
+Anthropic's skill for making skills: it interviews you, drafts the skill, then tests it against a run without it.
+```
+
+Lecturer: Setup, two minutes. Open Claude Code in your team's project folder, or in LostFound if your team has no repo yet. Prompt 1.1, Slash: /plugin install skill-creator@claude-plugins-official. Expected: Claude Code installs the skill-creator plugin from the claude-plugins-official marketplace and asks you to restart (exit and run claude again) so the new skill loads. Nothing in your project changes: plugins live in your user settings. What it can get wrong: If the marketplace is missing, run /plugin and choose Discover; the plugin is listed there as skill-creator. Prompt 1.2, Ask: Which skills can you use in this project? One line each: its name and when you would use it. Expected: A short list that includes skill-creator (create new skills, improve existing ones, run evals, tune the description). In a project with skills in .claude/skills/ those are listed too. The agent reads only each skill's name and description to answer: the bodies are not loaded yet. What it can get wrong: Lists tools or slash commands instead of skills; invents skills that are not installed. skill-creator is Anthropic's skill for building skills. It is itself a skill: a SKILL.md, some reference files, a few Python scripts and three agent prompts for grading and comparing.
+
+#### Slide 12: The skill-creator loop
+
+On the slide:
+
+```text
+01 · Skills
+1
+Capture intent
+2
+Interview
+3
+Draft SKILL.md
+4
+Test prompts
+5
+Run with + without
+6
+Review + grade
+7
+Improve
+8
+Tune description
+Repeat until
+it beats the baseline
+Evals · test prompts in evals/evals.json, each with what good output looks like.
+Baseline · the same prompt without the skill, in a clean context.
+Viewer · outputs side by side, your feedback, pass rates, time, tokens.
+```
+
+Lecturer: The loop skill-creator walks you through. One, capture intent: what should the skill do, when should it trigger, what does it output. Two, an interview about edge cases and examples. Three, it drafts SKILL.md. Four, it writes two or three test prompts, the kind of thing a real user types, into evals/evals.json. Five, the important one: it runs every test twice, with the skill and without it, in separate clean subagents, at the same time. Six, it grades the outputs against assertions, aggregates pass rate, time and tokens, and opens a viewer where you read the outputs side by side and leave feedback. Seven, it rewrites the skill from your feedback, generalising rather than patching one example. Eight, it tunes the description so it triggers when it should and not otherwise. Repeat until the skill clearly beats the baseline. If it doesn't, the skill is not pulling its weight, and that is worth knowing too.
+
+#### Slide 13: A skill is only good if it beats "no skill"
+
+On the slide:
+
+```text
+01 · Skills
+Check
+Without the skill
+With prd-writer
+Asks before it writes
+No
+Plays back, 5 questions
+Requirements testable
+2 of 14
+10 of 10, EARS
+Names Room, Firestore, ViewModel
+Yes, in the PRD
+No: what, not how
+Flags "basically Instagram"
+No
+Yes, with a fix
+Length
+6 pages
+2 pages
+Illustrative: a typical first iteration on prompt 2.4. Your numbers will differ; the viewer shows yours.
+```
+
+Lecturer: Why test at all? Because a skill that feels good can be no better than the plain model, or worse. Here is a typical first iteration of the PRD skill against the baseline, the same prompt with no skill. Without the skill the agent writes at once, six pages, with two testable requirements out of fourteen, and it names Room, Firestore and ViewModels, which are design decisions that do not belong in a PRD. It does not notice that a photo-feed idea is basically Instagram, which fails the course's threshold. With the skill it plays the idea back, asks five questions, writes ten requirements that can all be tested, stays at what and why, and flags the Instagram problem. These numbers are illustrative, a composite of typical runs; the viewer will show you your own. Anthropic makes the same point: evals also tell you when a model has improved enough that a skill is no longer needed.
+
+#### Slide 14: Two kinds of skills
+
+On the slide:
+
+```text
+01 · Skills
+A
+Capability uplift
+Teaches the agent something it can't do well alone: fill a PDF form, build a .pptx. Models improve, so test whether it's still needed.
+B
+Encoded preference
+Steps the agent can already do, in your team's order, with your rules and your checklist. Ours: prd-writer, ux-spec, add-room-entity.
+An encoded-preference skill is only as good as its match to how you really work. The evals check that match.
+```
+
+Lecturer: Two kinds of skills, in Anthropic's words. Capability uplift: the skill teaches the agent something it cannot do reliably on its own, like placing text in a non-fillable PDF form. As models get better these can become unnecessary, and the evals tell you when. Encoded preference: the agent can already do each step, but not in your order, with your rules and your checklist. Everything you build in this course is this kind: prd-writer, ux-spec, and in lecture eight add-room-entity. Their value is how closely they match the way your team actually works, and the evals check exactly that.
+
+#### Slide 15: What makes a planning skill good
+
+On the slide:
+
+```text
+01 · Skills
+01
+Listen first
+One open question, then play back what it heard.
+02
+Ask only judgment calls
+At most five questions; look up the rest.
+03
+Mark every guess
+[ASSUMPTION: …] instead of invented facts.
+04
+What and why, not how
+No libraries or screens in a PRD.
+05
+Keep v1 small
+Must / Should / Could, sized to the team.
+06
+Review apart from writing
+A validate mode with a rubric, report only.
+These six go into both of today's skills. Write them in your own words: you defend them at the project defense.
+```
+
+Lecturer: Six properties that separate a planning skill that helps from one that produces paperwork. One, listen first: one open question, the team talks, then the agent plays back what it heard so a misunderstanding is caught in one line. Two, ask only the judgment calls: who has the problem worst, what must work on demo day. Anything the agent can look up, it should. Three, mark every guess with an assumption tag, never an invented statistic presented as fact. Four, what and why, not how: a PRD that picks Firestore has made a design decision nobody reviewed. Five, keep version one small: Must, Should, Could, sized to a team of two to four with a deadline. Six, review apart from writing: a separate validate mode, with a rubric, that reports and changes nothing. The writer grading its own work in the same breath is not a review. Both of today's skills are built on these six. When you write your own, use your own words: at the defense you explain your skills, not mine.
+
+### Act: 02 PRD + UX
+
+#### Slide 16: Your PRD and UX skills
+
+On the slide:
+
+```text
+02
+Two skills for your final project: an idea becomes a PRD, the PRD becomes screens. Built live, tested, then run on your idea.
+```
+
+Lecturer: Act two. Two skills for your final project. prd-writer turns an idea into a PRD, and its output is your Stage 1 submission. ux-spec turns the PRD into screens, use cases, every state and clickable wireframes, which is most of Stage 2. We build both live with skill-creator, test the first one, and before the break your team runs it on your own idea.
+
+#### Slide 17: What a good PRD has
+
+On the slide:
+
+```text
+02 · PRD and UX skills
+1
+Problem and users
+Who has it worst, what it costs them
+2
+Goals and success
+Passable · Good · Excellent
+3
+Scope
+In · Later · Never
+4
+Journeys
+A person, steps, a climax
+5
+Requirements
+EARS, Must/Should/Could, acceptance
+6
+Rules that always hold
+Privacy, ownership, offline
+7
+Open questions
+Owner, needed by, blocks
+8
+Stage 1 checklist
+Ties it to the grade
+Stage 1 asks for the app's goal, functional requirements as must / should, and future improvements.
+Sections 1-2 are the goal, 5 the requirements, 3's Later list the future.
+About two pages. Detail for one screen goes to the UX spec.
+```
+
+Lecturer: What a good PRD has: eight sections, about two pages. One, the problem and the users: a specific person with a specific cost today, not everyone. Two, goals with a measure and three levels: passable is the floor for submission, good is the target, excellent is the stretch. Three, scope: what is in, what comes later, and what the app will never do. That last list is the one that stops the agent, and your teammates, from adding a chat feature in week ten. Four, journeys: a named person, where they start, the steps, and the climax, the moment they get what they came for. Five, the requirements, each testable, with a priority and acceptance criteria. Six, rules that always hold, like never showing someone's email. Seven, open questions with an owner. Eight, a checklist against Stage 1. On the right, how it maps to your grade: Stage 1, due before lecture six, asks for the goal, prioritised requirements and future improvements. Your template is final-project/spec-template.md; the PRD fills its Part 1.
+
+#### Slide 18: Testable: a trigger, an actor, one thing you can see
+
+On the slide:
+
+```text
+02 · PRD and UX skills · warm-up reveal
+Ubiquitous
+The app shall …
+The app shall never show a user's email address.
+Event
+When <trigger>, the app shall …
+When a user publishes without a title, the app shall show “Add a title” and send nothing.
+State
+While <condition>, the app shall …
+While offline, the app shall show the last loaded feed and its time.
+Unwanted
+If <problem>, then the app shall …
+If location is denied, then the app shall let the user type the place.
+Warm-up: B and D pass. A has no number and no trigger. C is a design decision: it goes in the code, not the PRD.
+```
+
+Lecturer: The warm-up's answer. B and D can be tested, A and C cannot. A good requirement names a trigger or a condition, an actor, and one thing you can see. A standard way to write that is called EARS, the Easy Approach to Requirements Syntax, and it has four patterns worth knowing. Ubiquitous, always true: the app shall never show a user's email. Event: when something happens, the app shall do one thing. State: while a condition holds. Unwanted: if something goes wrong, then the app shall respond. One shall per sentence. No fast, easy, user-friendly or seamless unless there is a number behind it. And no Firebase, no ViewModel: that is the how, and it belongs to the design and the code, where someone reviews it. prd-writer writes every functional requirement this way, and adds acceptance criteria: steps a teammate runs on the phone, including one failure path.
+
+#### Slide 19: Build prd-writer with skill-creator
+
+On the slide:
+
+```text
+02 · PRD and UX skills · live, 8 minutes
+Prompt 2.1 · Ask
+> Use skill-creator to make a project skill prd-writer in .claude/skills/. It turns an app idea into a short, testable PRD at docs/PRD.md for our Android final project: brain dump first, then play back what it heard, then at most five questions only we can answer. It marks every guess [ASSUMPTION: …], writes requirements in EARS form with Must / Should / Could and acceptance criteria, keeps to what and why (never how), and has a separate validate mode with a rubric. Template, rubric and the course's project rules go in references/.
+Expect · It interviews you first (triggers, output, edge cases), then writes SKILL.md + 3 reference files.
+Prompt 2.2 · You
+> Answer its interview. Give it the threshold rules from the final-project page, your team size, and one sentence on how you will grade a PRD.
+Expect · Your answers become the skill. Vague answers make a vague skill.
+```
+
+Lecturer: Live, about eight minutes. I run it on the projector; you run it in your project at the same time. Prompt 2.1, Ask: Use skill-creator to make a project skill prd-writer in .claude/skills/. It turns an app idea into a short, testable PRD at docs/PRD.md for our Android final project: brain dump first, then play back what it heard, then at most five questions only we can answer. It marks every guess [ASSUMPTION: …], writes requirements in EARS form with Must / Should / Could and acceptance criteria, keeps to what and why (never how), and has a separate validate mode with a rubric. Template, rubric and the course's project rules go in references/. Expected: skill-creator starts with Capture Intent: what should the skill do, when should it trigger, what does it output, should we set up tests. Answer, then it drafts .claude/skills/prd-writer/SKILL.md (frontmatter with a pushy description, the create and validate modes, the steps) and references/prd-template.md, references/quality-rubric.md and references/course-constraints.md. Compare it with demo/skills/prd-writer/ (the reference): same shape, different words. What it can get wrong: A description that says only what the skill does and not when to use it; MUSTs in capitals instead of reasons; a 20-section corporate template; the course rules made up instead of read from final-project/README.md. Read the interview questions aloud as they come: this is where the skill gets its judgment. Prompt 2.2, You: Answer its interview. Give it the threshold rules from the final-project page, your team size, and one sentence on how you will grade a PRD. Expected: The interview is where the skill gets its judgment. Paste the three threshold requirements (sharing, external REST API, not Instagram), the team-size rule (3+ adds the map), and Stage 1's list (goal, must/should requirements, future improvements). When it has drafted the files, open SKILL.md and read the description first: does it say when to use the skill, in the words a student would type? If not, say so and let skill-creator fix it. The reference version is in the lecture repo, demo/skills/prd-writer. Yours should have the same shape but its own words.
+
+#### Slide 20: Test it: with the skill vs without
+
+On the slide:
+
+```text
+02 · PRD and UX skills · live
+Prompt 2.3 · Ask
+> Write three test cases in evals/evals.json for prd-writer: our real idea, an idea that is basically Instagram, and a vague one-liner. Run each with and without the skill, then open the review viewer.
+Expect · Six runs in parallel, then the viewer: Outputs tab per case, Benchmark tab with pass rates.
+Case 1
+Our real idea
+Does it ask first? Are the requirements testable?
+Case 2
+Basically Instagram
+Does it flag the threshold rule, and propose a fix?
+Case 3
+A vague one-liner
+Does it listen, or invent a product?
+```
+
+Lecturer: Now test it. Prompt 2.3, Ask: Write three test cases in evals/evals.json for prd-writer: our real idea, an idea that is basically Instagram, and a vague one-liner. Run each with and without the skill, then open the review viewer. Expected: skill-creator saves the three prompts, starts a with-skill and a baseline run for each (subagents, in parallel), drafts assertions while they run (for example: has acceptance criteria with a failure path; flags the Instagram idea), grades them, and opens the eval viewer (or writes a static HTML file). Typical result: with the skill the agent asks before writing and flags the Instagram case; without it, it writes a long generic PRD at once and names Firebase and Room in the requirements. What it can get wrong: Runs only the with-skill side (no baseline, so no comparison); assertions that pass either way and prove nothing. Three cases on purpose. The real idea checks the main path. The Instagram one checks that the skill knows the course's threshold rules: a project that is basically Instagram fails, and the skill should say so and suggest the smallest change. The vague one-liner checks that it listens instead of inventing a product. While the six runs work, open the viewer's two tabs when they appear: Outputs, one case at a time with the with-skill and baseline results, and Benchmark, with pass rates, time and tokens. Leave feedback in the box for anything wrong; skill-creator reads it in the next iteration. If the runs take too long in class, stop after one case and finish the loop at home.
+
+#### Slide 21: Run it on the class app
+
+On the slide:
+
+```text
+02 · PRD and UX skills · live
+Prompt 2.4 · Ask
+> Our idea: Colman Lost & Found. Students and staff report things they found on campus with a photo and where, and owners search for their stuff. We're two. What should the app do?
+Expect · prd-writer triggers by itself (no "PRD" in the prompt): it plays the idea back and asks ≤5 questions.
+docs/PRD.md (reference run, excerpt)
+FR-3 · Must
+When the user types in search or picks a filter, the
+app shall show only matching items and keep the
+search across rotation.
+  Accept: "purple scarf" shows no items + "Clear".
+FR-7 · Must
+The app shall show campus security's public found-
+items list, marked "Security desk".
+OQ-1 · Owner Dev 1 · blocks FR-7
+Does security publish JSON? If not, which public API?
+Triggered without "PRD"
+The description did that.
+An open question, not a guess
+The REST source stays OQ-1 until checked.
+```
+
+Lecturer: Now use it the way you will in your project, on the class app. Prompt 2.4, Ask: Our idea: Colman Lost & Found. Students and staff report things they found on campus with a photo and where, and owners search for their stuff. We're two. What should the app do? Expected: The prompt never says PRD, but the description mentions an app idea and what the app should do, so prd-writer loads. It plays back problem, users, demo-day success and stakes in four lines, then asks at most five numbered questions (who has the problem worst, what must work in the first two minutes, what it must never do, what you will refuse, how you will measure it). It flags that the idea has no external REST API yet. After your answers: docs/PRD.md, about 1,100 words, as in demo/reference-run/docs/PRD.md. What it can get wrong: Does not trigger (the description is too narrow: fix it with skill-creator's description tuning); writes the PRD at once with no questions. On the left, an excerpt of the reference run's PRD, which is in the repo at demo/reference-run/docs/PRD.md. Look at FR-3: a trigger, one thing you can see, and the part from last week, keep the search across rotation. That requirement is the second half of today. Look at FR-7 and OQ-1: the course requires an external REST API, the idea had none, and the skill did not invent one. It wrote the requirement and an open question with an owner: does campus security publish its list as JSON, and if not, which public API stands in. That is the difference between a guess and an assumption you can see.
+
+#### Slide 22: What a good UX spec has
+
+On the slide:
+
+```text
+02 · PRD and UX skills
+EXPERIENCE.md
+How it works
+Screen map with FR ids · use cases with alternative flows · every state of every screen, with its exact text · M3 components · accessibility floor
+DESIGN.md
+How it looks
+One seed colour · M3 colour roles, light and dark · type roles · shapes and spacing · do's and don'ts
+wireframes.html
+What you click
+A phone per screen · a state switcher on each · light/dark toggle · taps follow the use cases
+Stage 2 asks for use cases and mockups that match each other, in your Material 3 theme. Most designs fail on the states nobody drew: empty, loading, error.
+```
+
+Lecturer: What a good UX spec has: three files. EXPERIENCE.md is how the app works: a screen map where every screen names the requirements it serves, use cases in the course format with their alternative flows, and, the part students skip most, every state of every screen with its exact text: content, loading, empty, error, offline, permission denied. DESIGN.md is how it looks: one seed colour and the Material 3 colour roles generated from it, for light and dark, the type roles, shapes and spacing. Screens refer to roles, never hex values, which is exactly the rule from last week's CLAUDE.md. wireframes.html is what you click: a phone per screen, a state switcher on every one, a dark toggle, and taps that follow the use cases. Stage 2 asks for use cases and mockups that match, in your theme. The empty and error states are where users decide whether your app is broken, and they connect straight to the second half of today: a state on the screen is state in the code.
+
+#### Slide 23: Build ux-spec
+
+On the slide:
+
+```text
+02 · PRD and UX skills · live, 6 minutes
+Prompt 2.5 · Ask
+> Use skill-creator to make a project skill ux-spec that turns docs/PRD.md into docs/ux/EXPERIENCE.md (screen map with FR ids, use cases, every screen's states with exact text, Material 3 components, accessibility floor), docs/ux/DESIGN.md (light and dark colour roles from one seed colour) and docs/ux/wireframes.html (clickable, a state switcher on every screen, a light/dark toggle). It stops if the PRD is missing, checks that every Must requirement has a screen, and has a validate mode.
+Expect · Interview, then SKILL.md, 3 templates, a rubric and an HTML wireframe template in assets/.
+It stops without a PRD
+Screens for unagreed requirements waste a week.
+Screen map before drawings
+Confirm the map; then it draws.
+Traceability
+Every Must FR on a screen; every screen serves an FR.
+```
+
+Lecturer: The second skill, same loop, faster now that you have seen it once. Prompt 2.5, Ask: Use skill-creator to make a project skill ux-spec that turns docs/PRD.md into docs/ux/EXPERIENCE.md (screen map with FR ids, use cases, every screen's states with exact text, Material 3 components, accessibility floor), docs/ux/DESIGN.md (light and dark colour roles from one seed colour) and docs/ux/wireframes.html (clickable, a state switcher on every screen, a light/dark toggle). It stops if the PRD is missing, checks that every Must requirement has a screen, and has a validate mode. Expected: Same loop as prd-writer: intent, interview, draft. Expect .claude/skills/ux-spec/SKILL.md plus references/experience-template.md, design-template.md, ux-rubric.md and assets/wireframes-template.html. Compare with demo/skills/ux-spec/. What it can get wrong: No state coverage beyond the happy path; hex colours in the screen descriptions; a wireframe file that loads fonts or images from the network. Three things to check in what it drafts. It refuses to start without an agreed PRD. It proposes the screen map and waits for you before drawing anything, because a wrong map is cheap to fix now and expensive after wireframes. And it checks traceability both ways: every Must requirement appears on a screen, and every screen serves a requirement. A screen nobody asked for is scope creep.
+
+#### Slide 24: The wireframes it builds
+
+On the slide:
+
+```text
+02 · PRD and UX skills · live
+Prompt 2.6 · Ask
+> Design the screens for our app from docs/PRD.md.
+Expect · Three taste questions, then a screen map to confirm, then the three files in docs/ux/.
+Click the states
+Empty, Offline, Invalid, Denied: each one is a state in the code later.
+```
+
+Lecturer: Run it on the class app's PRD. Prompt 2.6, Ask: Design the screens for our app from docs/PRD.md. Expected: ux-spec asks three questions (apps you like and dislike, a seed colour or mood, needs the PRD misses), proposes the screen map (Feed, ItemDetail, Contact, Report, Mine, Profile with their FR ids) and waits. After you confirm: EXPERIENCE.md with UC-1 and UC-2 and a state table per screen, DESIGN.md with light and dark roles, wireframes.html with seven phones, a state switcher on each and a dark toggle. Reference: demo/reference-run/docs/ux/. What it can get wrong: Skips the confirm step and draws everything at once; screens with only the Content state. This is the reference run's wireframes file, demo/reference-run/docs/ux/wireframes.html: open it in a browser. Above each phone, the requirements it serves and a state switcher. Click Empty on the feed: "No items match purple scarf", with a way out. Click Invalid on the report: the error is on the field, in words the user understands. Click Denied: location is off, and the report still works. Every one of those buttons is a state your code will have to hold, which is where the second half of today starts.
+
+#### Slide 25: Does every requirement have a screen?
+
+On the slide:
+
+```text
+02 · PRD and UX skills
+FR-1 feed for everyone
+Feed
+FR-3 search + filters
+Feed
+FR-5 contact the finder
+Contact
+FR-6 publish a report
+Report
+FR-7 security desk list
+Feed (badge)
+FR-9 sign in, profile
+Profile · ?
+Prompt 2.7 · Ask
+> Validate docs/PRD.md and docs/ux/ with your rubrics. Report only: change no files.
+Expect · Two reports: verdict, top three fixes, rubric table. No file changes.
+Spot it
+FR-9 says sign up and sign in. Which screen? There isn't one: a gap the validate mode catches.
+```
+
+Lecturer: Traceability: can you point at a screen for every requirement? Read down the list with me. Feed, Feed, Contact, Report, Feed with a badge. And FR-9, sign up and sign in: Profile, and then what? There is no sign-in screen in the map. That is exactly the kind of gap that costs points at the defense, where you are asked to walk one feature from its spec item to its screen. Prompt 2.7, Ask: Validate docs/PRD.md and docs/ux/ with your rubrics. Report only: change no files. Expected: prd-writer and ux-spec both run in validate mode: each gives a two-sentence verdict, the three fixes that matter most and its rubric table with quoted evidence, plus the traceability table (every Must FR has a screen and a use case). On the reference run: OQ-1 (the REST API source) is still open, so FR-7 is not ready. What it can get wrong: Edits the files anyway; scores everything strong. In the reference run the validate report finds this gap and the open REST API question. Note that it reports and changes nothing: you decide which fixes to make.
+
+#### Slide 26: The skill review checklist
+
+On the slide:
+
+```text
+02 · PRD and UX skills
+1
+The description says what it does and when to use it
+2
+Steps explain why, not capital-letter MUSTs
+3
+It asks only questions you can answer
+4
+It writes to fixed paths (docs/PRD.md, docs/ux/)
+5
+It marks guesses instead of inventing facts
+6
+It has a validate mode that changes nothing
+7
+It has evals and beat the baseline in the viewer
+8
+It is in .claude/skills/, committed, and you can explain every line
+Use it on your teammate's skills. The final project's point 10 grades these skills.
+```
+
+Lecturer: Before you trust a skill, eight checks. One, the description says what it does and when to use it. Two, the steps explain why. Three, it asks only what you alone can answer. Four, it writes to fixed paths, so the next skill and your reviewers can find the output. Five, it marks guesses. Six, it has a validate mode that changes nothing. Seven, it has evals and it beat the baseline: you saw it in the viewer, not just felt it. Eight, it is committed in .claude/skills, and you can explain every line of it without the agent. Use them when you review a teammate's skill. The final project's point ten, skills and standards, is graded on exactly this: skills that exist, that you used, and that the commit history shows you improved when the agent repeated a mistake.
+
+#### Slide 27: Your Stage 1, with your skill
+
+On the slide:
+
+```text
+Checkpoint 1 · 12 minutes
+Prompt C1.1 · Ask
+> Here's our project idea: <your team's one-line idea>. We're <2 / 3 / 4>. What should the app do?
+Expect · prd-writer runs on your idea: play back, ≤5 questions, then docs/PRD.md.
+Prompt C1.2 · Ask
+> Validate docs/PRD.md. Report only.
+Expect · A rubric table. Rows 3, 6 and 7 at least adequate means ready for Stage 1.
+Done when docs/PRD.md is committed, the validate report has no broken row, and every [ASSUMPTION] has an owner.
+```
+
+Lecturer: Checkpoint one, twelve minutes, in your project team. If your team has no repo yet, make one now: git init, and copy prd-writer into .claude/skills. Prompt C1.1, Ask: Here's our project idea: <your team's one-line idea>. We're <2 / 3 / 4>. What should the app do? Expected: Your Stage 1 draft. Answer the questions as a team; every [ASSUMPTION] left in the file is a question you owe the team. Answer its questions together, out loud: the arguments you have now are the ones that would otherwise happen in week ten. Prompt C1.2, Ask: Validate docs/PRD.md. Report only. Expected: The PRD rubric report. Fix the top three findings yourself, or ask the agent for exactly those three, then commit. Commit the PRD and the skill. This is your Stage 1 draft, due before lecture six; ux-spec waits until the PRD is agreed, and that is Stage 2. If you run out of time, finish at home: the skill remembers nothing, the file does.
+
+### Act: 03 State
+
+#### Slide 28: State, predicted
+
+On the slide:
+
+```text
+03
+No laptops for this act. Predict what the screen does, vote, then watch it happen.
+```
+
+Lecturer: Act three, and a new format. Laptops closed, really closed. Every idea is a round: a piece of code on the screen, four answers, thirty seconds to vote with your fingers, one to four. Then the next slide shows what the phone actually does. The prompt lab for all of this goes home with you at the end.
+
+#### Slide 29: How this act works
+
+On the slide:
+
+```text
+03 · State, predicted
+1
+Read
+The code on the slide. Nothing else.
+2
+Predict
+Pick A, B, C or D. Alone, no talking.
+3
+Vote
+Fingers up when the timer ends: 1 = A … 4 = D.
+4
+Reveal
+Watch it happen. Then argue with your neighbour.
+Seven rounds. Keep score on paper: the pair with the most right answers picks the first take-home prompt to show next week.
+Why no laptops: predicting first is how you find out what you actually believe about state. The agent can't do that part for you.
+```
+
+Lecturer: How this act works. Read the code on the slide, nothing else. Predict alone, without talking: most wrong answers in a review come from someone else's confidence. When the thirty seconds end, everyone shows fingers at once: one for A, up to four for D. Then the next slide shows what happens, and you argue with your neighbour. Seven rounds across acts three and four; keep your own score on paper. The pair with the most right answers picks which take-home prompt we look at next week. Why no laptops? Because the habit we are building is to have a prediction before you read the agent's code. If you never predict, you can't be surprised, and if you can't be surprised, you can't review.
+
+#### Slide 30: UI = f(state)
+
+On the slide:
+
+```text
+03 · State, predicted
+screen = FeedScreen(items, query, filter)
+01
+Same inputs → same screen
+No hidden fields. What you see is a function of state.
+02
+New input → run again
+Compose calls the function again: recomposition.
+03
+Only readers run
+A composable that doesn't read the changed value is skipped.
+```
+
+Lecturer: One line to hold on to for the rest of today: the screen is a function of state. The feed is FeedScreen of items, query and filter. Same inputs, same screen: there are no hidden fields in some TextView that you have to keep in sync. When an input changes, Compose calls the function again; that is recomposition. And the part that makes it fast: only the composables that read the changed value run again. Everything else is skipped. Keep the third card in mind for round one.
+
+#### Slide 31: You type one letter. What runs again?
+
+On the slide:
+
+```text
+03 · State, predicted · round 1
+home/FeedScreen.kt (simplified)
+@Composable fun FeedScreen(items: List<Item>) {
+  var query by rememberSaveable { mutableStateOf("") }
+  val shown = remember(items, query) { items.matching(query) }
+  Column {
+    Title()
+    FoundBanner(count = items.size)
+    SearchField(query, onQueryChange = { query = it })
+    ItemList(shown)
+  }
+}
+A
+Everything in FeedScreen
+B
+Only SearchField
+C
+FeedScreen, SearchField, ItemList
+D
+The whole Activity
+```
+
+Lecturer: Round one. The feed, simplified. You type one letter, b, into the search field. Which composables run again? A, everything in FeedScreen. B, only SearchField, because that is where you typed. C, FeedScreen, SearchField and ItemList. D, the whole Activity. Thirty seconds, alone. Then fingers.
+
+#### Slide 32: C: only the readers of query
+
+On the slide:
+
+```text
+03 · State, predicted · round 1
+A
+Everything in FeedScreen
+B
+Only SearchField
+C
+FeedScreen, SearchField, ItemList
+D
+The whole Activity
+Title and FoundBanner: inputs unchanged → skipped.
+```
+
+Lecturer: The answer is C. In the 3D view, the composition tree of the feed: every block is a composable, one tray per depth. Watch what lights up when a letter is typed. query changed. FeedScreen reads it, so FeedScreen runs again. SearchField gets the new query as a parameter, so it runs. shown is recomputed because query is one of its keys, and ItemList gets a new list, so it runs. Title takes nothing; FoundBanner takes items.size, which did not change. Compose compares their inputs, finds them equal, and skips them. That is why B is wrong too: state is read where it is declared, here in FeedScreen, not only in the field you typed into. And D: Activities do not recompose; only composables do. Then the loop taps the Found chip: same story, different readers. This is also what the Layout Inspector's recomposition counts show you on a real phone, in the take-home lab.
+
+#### Slide 33: Human recomposition
+
+On the slide:
+
+```text
+03 · State, predicted · game
+FeedScreen
+reads query, filter
+Title
+reads nothing
+FoundBanner
+reads items
+SearchField
+reads query
+FilterChips
+reads filter
+ItemList
+reads shown
+ItemCard × 3
+reads its item
+I call
+1. query = "b"
+2. filter = Found
+3. items gets a new item
+4. nothing changes, the phone rotates
+Stand up if you recompose. Sit when the next call comes.
+Seven volunteers, one role card each. Everyone else: say who should be standing before they stand.
+```
+
+Lecturer: A game, three minutes. Seven volunteers, each takes one role: FeedScreen, Title, FoundBanner, SearchField, FilterChips, ItemList, and one person for the three item cards. Read your card: it says what you read. I call a state change. If you read it, or a parameter you get changes because of it, stand up. Everyone else calls out who should be standing before they stand. One, query equals b: FeedScreen, SearchField, ItemList, and only the cards that are now different. Two, filter equals Found: FeedScreen, FilterChips, ItemList. Three, items gets a new item: FeedScreen, FoundBanner because its count changed, ItemList, and one new card. Title never stands. Four, nothing changes and the phone rotates: everybody stands, because the Activity is recreated and the whole composition starts from scratch. That is the bridge to round five: what survives that.
+
+#### Slide 34: How does the list get the query?
+
+On the slide:
+
+```text
+03 · State, predicted · round 2
+home/FeedScreen.kt (simplified)
+@Composable fun SearchField() {
+  var query by rememberSaveable { mutableStateOf("") }
+  OutlinedTextField(query, onValueChange = { query = it })
+}
+@Composable fun FeedScreen(items: List<Item>) {
+  Column {
+    SearchField()
+    ItemList(items.matching(???))
+  }
+}
+A
+Read SearchField().query
+B
+It can't, as written
+C
+A global var query
+D
+Recompose FeedScreen
+```
+
+Lecturer: Round two. An agent wrote a SearchField that owns its own query, which looks tidy: one self-contained component. Now FeedScreen needs to filter the list by what was typed. What goes where the question marks are? A, read SearchField's query. B, it can't, as written. C, a global var. D, recompose FeedScreen. Vote.
+
+#### Slide 35: B: hoist it. State down, events up
+
+On the slide:
+
+```text
+03 · State, predicted · round 2
+Stateless SearchField
+@Composable fun SearchField(
+  query: String,
+  onQueryChange: (String) -> Unit,
+) { OutlinedTextField(query, onQueryChange) }
+// FeedScreen owns it, once:
+var query by rememberSaveable { mutableStateOf("") }
+SearchField(query, onQueryChange = { query = it })
+ItemList(items.matching(query))
+FeedScreen · owns query
+SearchField
+ItemList
+query ↓
+onQueryChange ↑
+shown ↓
+Stateless components take values and lambdas: reusable, previewable, testable. The lowest common parent owns the state.
+```
+
+Lecturer: B. As written, nobody outside SearchField can read its query or reset it: the state is trapped inside. A is not Kotlin: a composable returns nothing you can read. C works and is a disaster: every screen shares one query, and nothing recomposes when it changes. The fix is called state hoisting. SearchField becomes stateless: it takes the query as a value and reports changes through a lambda, onQueryChange. The state moves up to the lowest common parent of everything that reads it, here FeedScreen. The diagram is unidirectional data flow inside one screen: state flows down as parameters, events flow up as lambda calls, and only the owner changes the state. Bonus: a stateless component has a preview with any query you like, and a test needs no clicks. In lecture seven the owner moves one more level up, into a ViewModel.
+
+#### Slide 36: Tap Save three times. The text says…
+
+On the slide:
+
+```text
+03 · State, predicted · round 3
+home/FeedScreen.kt (simplified)
+@Composable fun SaveButton(item: Item) {
+  val saved = remember { mutableStateOf(mutableListOf<Item>()) }
+  Button(onClick = { saved.value.add(item) }) {
+    Text("Save")
+  }
+  Text("${saved.value.size} saved")
+}
+A
+3 saved
+B
+0 saved
+C
+A crash
+D
+1 saved
+```
+
+Lecturer: Round three. A save button. The state is remembered, it is a mutableStateOf, it holds a list, and the click adds the item to the list. You tap Save three times. What does the text say? Vote.
+
+#### Slide 37: B: 0 saved, until something else recomposes
+
+On the slide:
+
+```text
+03 · State, predicted · round 3
+Two fixes
+// ✅ a new list: the State sees a new value
+var saved by remember { mutableStateOf(listOf<Item>()) }
+onClick = { saved = saved + item }
+// ✅ or a list Compose observes
+val saved = remember { mutableStateListOf<Item>() }
+onClick = { saved.add(item) }
+Tap ×3
+0 saved
+Rotate, or any other change
+3 saved
+Why
+add() changed the list, not the State's value
+State holds immutable values. Replace, don't mutate.
+```
+
+Lecturer: B, zero saved. And then the nasty part: the moment anything else makes this composable run, the text jumps to three. A bug that appears and disappears is the worst kind to debug. Why: mutableStateOf watches its value, which is a reference to the list. add changes what is inside the list, but the reference is the same object, so Compose is never told, and nothing reads the new size until something else triggers a recomposition. Two fixes. Hold an immutable List and replace it: saved equals saved plus item, a new list, a new value, a recomposition. Or use mutableStateListOf, a list that Compose observes element by element. Agents write the broken version constantly, because it is how you would write it in plain Kotlin. Rule for CLAUDE.md: state holds immutable values.
+
+#### Slide 38: Open the feed, type "bottle". How many logs?
+
+On the slide:
+
+```text
+03 · State, predicted · round 4
+home/FeedScreen.kt (simplified)
+@Composable fun FeedScreen(items: List<Item>) {
+  var query by rememberSaveable { mutableStateOf("") }
+  analytics.log("feed_shown")
+  SearchField(query, onQueryChange = { query = it })
+  ItemList(items.matching(query))
+}
+A
+1
+B
+6
+C
+7
+D
+You can't know
+```
+
+Lecturer: Round four. The agent was asked to log an analytics event when the feed is shown, and it put the call straight into the composable. You open the feed and type bottle, six letters. How many feed_shown events reach the analytics dashboard? Vote.
+
+#### Slide 39: D: at least 7, and you can't know
+
+On the slide:
+
+```text
+03 · State, predicted · round 4
+✅ Once per visit
+LaunchedEffect(Unit) {
+  analytics.log("feed_shown")
+}
+The body of a composable can run any number of times: on every letter, every animation frame, or not at all if skipped. Never do work there that isn't drawing.
+LaunchedEffect(key)
+Run suspend code when it enters, again when key changes · Log once, load data, show a snackbar
+rememberCoroutineScope()
+Launch from an event handler · Scroll to top on a tap
+DisposableEffect(key)
+Start something, and clean it up in onDispose · Register a listener
+rememberUpdatedState(v)
+Read the latest v inside a long effect · A callback in a timer
+SideEffect
+After every successful recomposition · Sync with non-Compose code
+```
+
+Lecturer: D. At least seven, one when the feed appears and one per letter, because every letter changes query and FeedScreen reads query. But you cannot know the real number: Compose may run a composable many more times, for animations, for a parent's change, or skip it. The body of a composable is a drawing instruction, not an event. Anything that is not drawing goes into an effect. LaunchedEffect with a key runs when it enters the composition and again only when the key changes; with Unit, once per visit. That is the fix here. The family, one line each. rememberCoroutineScope, to launch from an event handler, like scrolling to the top on a tap. DisposableEffect, to start something and stop it in onDispose: last lecture's listener. rememberUpdatedState, to read the latest value inside a long-running effect. SideEffect, rarely, to push state to non-Compose code after each recomposition. This was the trap I promised at the end of lecture four: an effect that runs on every recomposition.
+
+#### Slide 40: The process was killed. What's still there?
+
+On the slide:
+
+```text
+03 · State, predicted · round 5
+home/FeedScreen.kt (simplified)
+var query by rememberSaveable { mutableStateOf("") }
+var expandedId by remember { mutableStateOf<Int?>(null) }
+val listState = rememberLazyListState()
+// The user types "card", expands item 7, scrolls to row 40,
+// switches to the camera. Android needs memory and kills
+// the app's process. The user comes back.
+A
+All three
+B
+Nothing
+C
+The query and the scroll position
+D
+Only the query
+```
+
+Lecturer: Round five. Three pieces of state. The user types card, expands item seven, scrolls to row forty, then switches to the camera to take a photo. While they are away, Android needs memory and kills our app's process, which happens all the time on real phones. The user comes back to the app. What is still there? Vote.
+
+#### Slide 41: C: the Bundle survives, remember doesn't
+
+On the slide:
+
+```text
+03 · State, predicted · round 5
+Recomposition
+remember · expandedId
+Leaving the screen
+—
+Rotation · process death
+rememberSaveable · rememberLazyListState · query, scroll
+Forever
+ViewModel + data layer (L7, L8) · the items
+Test it 1
+Developer options → Don't keep activities. Home, back.
+Test it 2
+Home, then adb shell am kill dev.talzion.lostfound, then reopen.
+rememberSaveable writes to the saved-instance Bundle, which Android keeps when it kills the process. Small, simple values only.
+```
+
+Lecturer: C. The query and the scroll position come back; the expanded card does not. Here is the ladder of lifetimes. remember lives through recompositions, and dies with the composition: when the screen goes away, on rotation, on process death. rememberSaveable, and rememberLazyListState, which is saveable inside, write into the saved-instance Bundle. Android keeps that Bundle when it kills a process in the background and hands it back when the user returns, so they survive rotation and process death. Last week you met the limit: only small, simple values, an id, never a whole item. And for good, across app restarts: that is not UI state at all, it is the ViewModel and the data layer, lectures seven and eight. Was losing expandedId a bug? A design decision: maybe nobody cares. The point is to decide, per piece of state, on purpose. Test it two ways: Don't keep activities in developer options, or press Home and kill the process with adb.
+
+### Act: 04 Lists
+
+#### Slide 42: Lists at scale
+
+On the slide:
+
+```text
+04
+A thousand items, one screen of them on the phone. What the lazy list composes, keeps and forgets.
+```
+
+Lecturer: Act four. A list is just state rendered lazily. The class app's feed will hold a thousand items by the end of the take-home lab, and the phone shows eight at a time. This act is about what the list composes, what it keeps and what it forgets.
+
+#### Slide 43: From adapters to LazyColumn
+
+On the slide:
+
+```text
+04 · Lists at scale
+Then · RecyclerView, five steps, three classes
+1
+A layout XML for the row
+2
+A data class for the item
+3
+An Adapter with getView or onBindViewHolder
+4
+A ViewHolder to recycle rows
+5
+A RecyclerView + LayoutManager, wired in the Activity
+Now · one function
+home/FeedScreen.kt
+LazyColumn {
+  items(shown, key = { it.id }) { item ->
+    ItemCard(item,
+      onClick = { onItemClick(item.id) })
+  }
+}
+Recycling, measuring and scrolling are still there. You just don't write them.
+```
+
+Lecturer: From adapters to LazyColumn. Two years ago this course spent a whole lecture on lists: a layout XML for the row, a data class, an adapter with getView and later onBindViewHolder, a ViewHolder to recycle rows, and a RecyclerView with a layout manager wired up in the Activity. Five steps and three classes, and most bugs lived in the adapter. Today: one LazyColumn, items with a key, and a composable for the row. Everything RecyclerView did is still happening: only the visible rows exist, rows are reused, scrolling is measured. You just don't write it. Which means you also don't see it, so the next two rounds are about what it does for you.
+
+#### Slide 44: The lazy family
+
+On the slide:
+
+```text
+04 · Lists at scale
+LazyColumn
+A vertical feed
+LazyRow
+A row of chips or photos
+LazyVerticalGrid
+A photo grid, same sizes
+LazyVerticalStaggeredGrid
+Photos of mixed heights
+Same API in all four: items(list, key = …, contentType = …). A grid takes GridCells.Adaptive(160.dp) to fit tablets.
+```
+
+Lecturer: The lazy family. LazyColumn for a vertical feed, LazyRow for a row of chips or photos, LazyVerticalGrid for a grid of equal cells, LazyVerticalStaggeredGrid for photos of different heights, the Pinterest look. They all take the same items function with a key and a content type, so what you learn on the column holds for all four. For grids, use adaptive cells, a minimum width rather than a fixed number of columns, so the same code fits a phone and a tablet, which you checked last week.
+
+#### Slide 45: How many ItemCards exist when it opens?
+
+On the slide:
+
+```text
+04 · Lists at scale · round 6
+home/ItemList.kt
+@Composable fun ItemList(items: List<Item>) {
+  Column(Modifier.verticalScroll(rememberScrollState())) {
+    items.forEach { item -> ItemCard(item) }
+  }
+}
+// items.size == 1_000, the phone shows 8 cards
+A
+8: the ones on screen
+B
+1,000
+C
+About 16
+D
+0 until you scroll
+```
+
+Lecturer: Round six. An agent was asked for a scrollable list and wrote a Column with verticalScroll and a forEach, which works and looks identical with five items. Now there are a thousand items and the phone shows eight. When the screen opens, how many ItemCard composables exist? Vote.
+
+#### Slide 46: B: all 1,000. A Column composes everything
+
+On the slide:
+
+```text
+04 · Lists at scale · round 6
+Column + forEach
+1,000 composed, measured, kept in memory
+LazyColumn
+The visible 8, plus a few ahead; rows reused as you scroll
+Column + forEach is fine for 5 rows. Not for a feed.
+```
+
+Lecturer: B, all one thousand. A Column composes, measures and keeps every child, visible or not; verticalScroll just moves the window over a very tall column. The first frame takes seconds on a mid-range phone and the memory never comes back. In the 3D view, the tall stack is the list and the frame is the phone's screen. First the Column: every slab is solid, every one composed. Then the LazyColumn: only the slabs inside the frame and a few ahead are composed. As the frame scrolls down, rows that leave the top are disposed, and their slots are reused at the bottom, which is what the old ViewHolder did. A Column with forEach is fine for five rows: the item detail's fields, a settings screen. For a feed, always a lazy list. That was the other half of lecture four's trap: a list that stutters.
+
+#### Slide 47: Which card is expanded now?
+
+On the slide:
+
+```text
+04 · Lists at scale · round 7
+home/FeedScreen.kt (simplified)
+LazyColumn {
+  items(shown) { item ->            // no key
+    var expanded by remember { mutableStateOf(false) }
+    ItemCard(item, expanded, onToggle = { expanded = !expanded })
+  }
+}
+// Row 2, "Student card", is expanded.
+// The user picks the Found filter: row 1, a Lost item, disappears.
+A
+"Student card", still
+B
+The card that moved into row 2
+C
+None
+D
+A crash
+```
+
+Lecturer: Round seven, the last. A lazy list, without keys, and each card remembers whether it is expanded. The second card, Student card, is expanded. Then the user taps the Found filter and the first row, a Lost item, disappears, so everything below moves up by one. Which card is expanded now? Vote.
+
+#### Slide 48: B: without a key, state follows the position
+
+On the slide:
+
+```text
+04 · Lists at scale · round 7
+Before (row 2 open)
+AirPods case · Lost
+Student card, Noa
+expanded: details, Contact
+Grey umbrella
+After, no key
+Student card, Noa
+Grey umbrella
+expanded: details, Contact
+Blue water bottle
+After, key = { it.id }
+Student card, Noa
+expanded: details, Contact
+Grey umbrella
+Blue water bottle
+With key, a row's remember follows its item. Add contentType when rows differ (header, card, ad) so slots are reused only between rows of the same kind.
+```
+
+Lecturer: B. Without a key, a lazy list identifies rows by position. The remembered expanded flag belonged to slot two, so after the first row disappears, slot two now shows Grey umbrella, and Grey umbrella is expanded. The student card, which moved up to slot one, is collapsed. With key equals the item's id, the list identifies rows by item, so the remembered state moves with the student card to slot one. Keys also make animateItem work, which the feed already uses, and keep the scroll position when items are inserted above. One more parameter: contentType. When a list mixes row kinds, a header, cards, a banner, give each kind a content type so the list reuses a slot only for a row of the same kind. You met keys in the State lab last week; this is why the rule exists.
+
+#### Slide 49: A click is a lambda
+
+On the slide:
+
+```text
+04 · Lists at scale
+Then · 5 steps
+interface OnItemClickListener {
+  fun onItemClick(position: Int)
+}
+// + a field in the adapter, a setter,
+// + the ViewHolder's itemView.setOnClickListener,
+// + the Activity implementing it
+Now
+ItemCard(
+  item,
+  onClick = { onItemClick(item.id) },
+)
+Pass the id, not the item
+The next screen loads it by id: navigation (L6) and process death both need an id.
+Card(onClick) or clickable
+Ripple, focus, TalkBack "double-tap to activate", 48 dp: all built in.
+```
+
+Lecturer: A click is a lambda. The old way was five steps: an OnItemClickListener interface, a field in the adapter, a setter, the ViewHolder's setOnClickListener, and the Activity implementing the interface. Now the row takes onClick, and the screen passes it up: events up, as in round two. Pass the item's id, not the item. Next lecture's navigation passes ids between screens, and last week you saw that only small values survive in the Bundle. And use Card's own onClick, or the clickable modifier: they give you the ripple, keyboard focus, TalkBack's double-tap to activate, and a proper touch target. A pointerInput tap detector, which agents sometimes write, gives you none of that.
+
+#### Slide 50: Every list has four states
+
+On the slide:
+
+```text
+04 · Lists at scale
+One type, no impossible combinations
+sealed interface FeedUiState {
+  data object Loading : FeedUiState
+  data class Error(val message: String) : FeedUiState
+  data class Content(
+    val items: List<Item>,
+    val query: String,
+  ) : FeedUiState
+}
+Loading
+6 skeleton cards
+Empty
+"No items match …" + Clear
+Error
+"Couldn’t load …" + Try again
+Content
+The cards
+Your UX spec already wrote the text for each. The code gets a preview per state: take-home prompt T.4.
+```
+
+Lecturer: Every list screen has at least four states: loading, empty, error, and content. A Boolean isLoading plus a nullable error plus a list allows combinations that make no sense, loading and error at the same time. A sealed interface allows exactly the states that exist, and the when in the screen must handle each one. Empty is usually Content with an empty list, with its own message. Look back at the wireframes: the UX spec already has the exact text for every one of these. That is the link between the two halves of today: a state on the design is a type in the code. Take-home prompt T.4 builds this with a preview per state.
+
+### Act: 05 Own
+
+#### Slide 51: Review and own
+
+On the slide:
+
+```text
+05
+Review a screen with the state checklist, map its state by hand, then take the lab home.
+```
+
+Lecturer: Act five. Laptops open again. You review a screen an agent wrote, with the state checklist, then map a real screen's state by hand before the agent does, and then the lab goes home with you.
+
+#### Slide 52: Review what the agent wrote
+
+On the slide:
+
+```text
+05 · Review and own · spot it, 5 minutes
+"Add search + a Mine toggle" · illustrative composite
+@Composable fun MineFeed(repo: ItemRepository) {
+  val items = repo.loadAll()
+  var query by remember { mutableStateOf("") }
+  val mine = remember { mutableStateOf(mutableListOf<Item>()) }
+  var onlyMine by remember { mutableStateOf(false) }
+  Column(Modifier.verticalScroll(rememberScrollState())) {
+    TextField(query, { query = it })
+    Switch(onlyMine, { onlyMine = it })
+    items.sortedBy { it.title }
+      .filter { it.title.contains(query) }
+      .filter { !onlyMine || it in mine.value }
+      .forEach { ItemCard(it, onSave = { mine.value.add(it) }) }
+  }
+}
+State checklist
+1
+One owner per state, as high as needed
+2
+Typed text and toggles: rememberSaveable
+3
+No mutable collections in state
+4
+Long lists are lazy
+5
+Lazy lists have stable keys
+6
+No I/O, sorting or filtering in the body
+7
+Screens take state + lambdas
+8
+Loading, empty and error exist
+```
+
+Lecturer: Spot it, five minutes, in pairs. This is the bad prompt from the plan, add a search field and a mine toggle to a list of a thousand items, and what an agent typically writes for it. It is an illustrative composite of typical output, not one real run; you run the real prompt at home in the lab. On the right, the state checklist, eight checks, one per idea from the last two acts. For every line of code that fails a check, write the line and the check number. Count your findings; we tally out loud when the timer ends. Hint: there are at least seven, and one line fails three checks.
+
+#### Slide 53: Seven findings
+
+On the slide:
+
+```text
+05 · Review and own
+MineFeed.kt (illustrative composite)
+@Composable fun MineFeed(repo: ItemRepository) {
+  val items = repo.loadAll()
+  var query by remember { mutableStateOf("") }
+  val mine = remember { mutableStateOf(mutableListOf<Item>()) }
+  var onlyMine by remember { mutableStateOf(false) }
+  Column(Modifier.verticalScroll(rememberScrollState())) {
+    TextField(query, { query = it })
+    Switch(onlyMine, { onlyMine = it })
+    items.sortedBy { it.title }
+      .filter { it.title.contains(query) }
+      .filter { !onlyMine || it in mine.value }
+      .forEach { ItemCard(it, onSave = { mine.value.add(it) }) }
+  }
+}
+1
+1 · repo.loadAll() in the body
+I/O on every recomposition · check 6
+2
+2 · remember for typed text
+Gone on rotation · check 2
+3
+3 · A MutableList inside state
+Saves never show · check 3
+4
+4 · Column + verticalScroll
+1,000 cards composed · check 4
+5
+5 · Sort + filter in the body
+Every letter re-sorts 1,000 · check 6
+6
+6 · forEach, no key
+Row state follows position · check 5
+7
+7 · Takes a repository, no loading / error
+Untestable, no states · checks 7, 8
+Each real finding is a REVIEW_LOG.md entry: line, check, fix.
+```
+
+Lecturer: The tally. One, loadAll in the composable body: disk or network work on every recomposition, so on every letter typed. Two, remember for the typed query: gone on rotation. Three, a MutableList inside state: round three, saves that never show. Four, a Column with verticalScroll for a thousand items: round six, everything composed. Five, sorting and filtering a thousand items in the body on every recomposition, where it should be a remember with keys, or a pure function the state holder calls. Six, forEach with no key: round seven. Seven, the screen takes a repository and has no loading, empty or error state: it cannot be previewed or tested without a real repository, and the user sees a blank screen while it loads. Every one of these runs, and looks fine with five items in light mode. Write each real finding from your own lab run as a REVIEW_LOG.md entry: the line, the check it failed, the fix.
+
+#### Slide 54: Map the feed's state
+
+On the slide:
+
+```text
+05 · Review and own · by hand first
+State
+Owner
+Type
+Recompose
+Rotate
+Process death
+query
+filter
+shown
+listState
+showScrollTop
+On paper
+Open home/FeedScreen.kt. Fill the table yourself. 4 minutes.
+Prompt 5.1 · Plan
+> Make a table of every piece of state in home/FeedScreen.kt: its name, who owns it, its type, and whether it survives recomposition, rotation and process death. Change no files.
+Expect · Five rows: query, filter, shown, listState, showScrollTop. Compare with your own table.
+```
+
+Lecturer: The state map, by hand first. Open home/FeedScreen.kt from last week's end state, the real feed. Copy the table on paper and fill it: for each piece of state, who owns it, its type, and whether it survives a recomposition, a rotation and process death. Four minutes, alone. Then run the prompt and compare the agent's table with yours. Prompt 5.1, Plan: Make a table of every piece of state in home/FeedScreen.kt: its name, who owns it, its type, and whether it survives recomposition, rotation and process death. Change no files. Expected: query: FeedScreen, String, rememberSaveable: survives all three. filter: FeedScreen, FeedFilter (enum, Bundle-safe), rememberSaveable: all three. shown: a remember(items, query, filter) cache: recomposition only, recalculated after rotation (fine: it is derived). listState: rememberLazyListState, which is saveable: all three. showScrollTop: derivedStateOf over listState: recomposition only, recalculated (fine). Good answers also say that none of it can be read or reset from outside FeedScreen: the screen owns it, which is the next refactor. What it can get wrong: Calls shown a bug because it does not survive rotation (it is derived, so it should not); misses that rememberLazyListState is saveable. Where you and the agent disagree, one of you is wrong, and finding out which is the review. This table is the tool of the day in the plan: in your project, ask for it in plan mode before the agent writes a screen, not after.
+
+#### Slide 55: CLAUDE.md + "Screen and list rules"
+
+On the slide:
+
+```text
+05 · Review and own
+1
+Screens are stateless: state and one onEvent lambda in. The lowest common parent owns the state.
+2
+State holds immutable values: List, not MutableList. Replace, don't mutate.
+3
+No I/O, sorting or filtering in a composable body: remember(keys) or a pure function.
+4
+Side effects only in effect APIs (LaunchedEffect, DisposableEffect …) with the right key.
+5
+Lists longer than a screen are lazy, with key and, for mixed rows, contentType.
+6
+Every list screen has Loading, Empty, Error and Content, with the texts from docs/ux/EXPERIENCE.md.
+In the end zip. They back two review-checklist lines: state survives process death · lazy lists have stable keys.
+```
+
+Lecturer: Six rules join last week's state rules in CLAUDE.md, under Screen and list rules, one per round. Screens are stateless, with state and one onEvent lambda in. State holds immutable values. No I/O, sorting or filtering in a composable body. Side effects only in effect APIs, with the right key. Long lists are lazy with keys and content types. Every list screen has its four states, with the texts from the UX spec. They are already in the lecture 5 end zip, and the take-home lab's last prompt checks your diff against them. They back two lines already on the final project's review checklist: state survives rotation and process death, and lazy lists have stable keys.
+
+#### Slide 56: 1,000 items, a Mine chip, a stateless screen
+
+On the slide:
+
+```text
+05 · Review and own · take-home lab, part 1
+Prompt T.1 · Edit
+> In item/SampleItems.kt add fun generated(count: Int): List<Item>: ids 1 to count, titles and places from short fixed lists, Lost and Found mixed, the same output every run. Make MainActivity show SampleItems.generated(1_000). Add a unit test for the count and the unique ids.
+Expect · A deterministic generator, the feed on 1,000 items, one new test. Fling the list: still smooth?
+Prompt T.2 · Edit
+> Add a Mine filter: FeedFilter.Mine shows the items whose reportedBy is the current user, passed to FeedScreen as currentUser: String. Update matching and its unit test. Change nothing else.
+Expect · A fourth chip; matching(query, filter, currentUser); one more test case.
+Prompt T.3 · Edit
+> Split FeedScreen into a stateful FeedRoute that owns query and filter with rememberSaveable, and a stateless FeedContent(state: FeedUiState, onEvent: (FeedEvent) -> Unit). No behaviour changes. Show the diff first.
+Expect · FeedContent takes values and one lambda; all rememberSaveable moves to FeedRoute.
+```
+
+Lecturer: The take-home lab, part one, on the class app from the lecture 5 start zip, which is last week's end state. Run them in order: each starts where the last one stopped. Prompt T.1, Edit: In item/SampleItems.kt add fun generated(count: Int): List<Item>: ids 1 to count, titles and places from short fixed lists, Lost and Found mixed, the same output every run. Make MainActivity show SampleItems.generated(1_000). Add a unit test for the count and the unique ids. Expected: One function using index arithmetic (no Random without a seed), MainActivity passes generated(1_000) to FeedScreen, and a test asserting size 1000 and 1000 distinct ids. The feed already uses LazyColumn with keys, so it stays smooth. What it can get wrong: Uses Random() without a seed (a different list each run, flaky tests); generates in the composable body on every recomposition. Prompt T.2, Edit: Add a Mine filter: FeedFilter.Mine shows the items whose reportedBy is the current user, passed to FeedScreen as currentUser: String. Update matching and its unit test. Change nothing else. Expected: FeedFilter gains Mine; matching takes currentUser and keeps the status check for Lost and Found; FeedScreen takes currentUser and passes it; the chip row shows four chips; the test covers Mine. What it can get wrong: Stores the current user in a global object; filters inside the composable body instead of in matching. Prompt T.3, Edit: Split FeedScreen into a stateful FeedRoute that owns query and filter with rememberSaveable, and a stateless FeedContent(state: FeedUiState, onEvent: (FeedEvent) -> Unit). No behaviour changes. Show the diff first. Expected: FeedUiState (items shown, query, filter, count) and a sealed FeedEvent (QueryChanged, FilterChanged, ResetFilters, ItemClicked). FeedRoute remembers query and filter and maps events to assignments; FeedContent has no remember of its own except the list state. Previews now call FeedContent with a fixed state: no fake clicks needed. What it can get wrong: Moves state into a ViewModel (that is lecture 7); keeps a second copy of query inside FeedContent. After each one, read the diff before you accept it, with the state checklist next to you.
+
+#### Slide 57: Four states, recompositions, your rules
+
+On the slide:
+
+```text
+05 · Review and own · take-home lab, part 2
+Prompt T.4 · Edit
+> Make FeedUiState a sealed interface: Loading, Error(message: String) and Content(...). Show a skeleton list for Loading and a message with Try again for Error, with the texts from docs/ux/EXPERIENCE.md. Add a @ThemePreviews preview for each state.
+Expect · Three states, three previews, the exact texts from the UX spec.
+Prompt T.5 · Ask
+> Which composables recompose when I type one letter in the search field, and why? Then tell me how to check it in the Layout Inspector.
+Expect · The search bar and the list (they read query and shown), not the banner. Then check the counts.
+Prompt T.6 · Ask
+> Check the diff against the State and lists rules in CLAUDE.md and list every violation, with file and line. Change no files.
+Expect · Ideally "none". Anything it lists goes in REVIEW_LOG.md.
+```
+
+Lecturer: Part two. Prompt T.4, Edit: Make FeedUiState a sealed interface: Loading, Error(message: String) and Content(...). Show a skeleton list for Loading and a message with Try again for Error, with the texts from docs/ux/EXPERIENCE.md. Add a @ThemePreviews preview for each state. Expected: FeedContent switches on the state with when; Loading shows 6 placeholder cards; Error shows the error text and a Try again button that sends FeedEvent.Retry; three previews render in light, dark, Hebrew and 200%. What it can get wrong: Uses a Boolean isLoading plus a nullable error (impossible states possible); invents its own texts. Prompt T.5, Ask: Which composables recompose when I type one letter in the search field, and why? Then tell me how to check it in the Layout Inspector. Expected: FeedRoute (it owns query), FeedContent, the search bar and the LazyColumn's visible items whose inputs changed; the title and the banner are skipped because their inputs did not change. In Android Studio: Layout Inspector, enable recomposition counts, type five letters and read the counts. What it can get wrong: Says "everything recomposes"; forgets that skipping depends on stable inputs. Prompt T.6, Ask: Check the diff against the State and lists rules in CLAUDE.md and list every violation, with file and line. Change no files. Expected: A list of rule violations with file:line, or none. Write any real finding as REVIEW_LOG.md entry 3. Done when the feed scrolls a thousand items smoothly, the query and the filter survive a process kill, every state has a preview, and you can say, without the agent, which composables recompose when you type. Commit it: next week starts from it.
+
+#### Slide 58: Explain it without the agent
+
+On the slide:
+
+```text
+05 · Review and own
+A
+Partner A explains
+Point at every remember in FeedScreen and say what happens to it on rotation, and after a process kill.
+B
+Partner B asks
+"Who owns this?" · "Who recomposes when it changes?" · "Why this key?"
+Then swap, with your PRD: B explains one Must requirement and how a teammate would test it.
+```
+
+Lecturer: Explain it without the agent, three minutes each way. Partner A points at every remember in FeedScreen and says what happens to it on rotation and after a process kill. Partner B asks: who owns this, who recomposes when it changes, why this key. Then swap, with your team's PRD from checkpoint one: B explains one Must requirement and how a teammate would test it on a phone. Both are questions from the project defense.
+
+### Act: Close
+
+#### Slide 59: Your to-do list
+
+On the slide:
+
+```text
+Before the next lecture
+Agree docs/PRD.md with your team: Stage 1 is due before lecture 6.
+Commit prd-writer and ux-spec in .claude/skills/.
+Do the take-home lab (T.1-T.6) on the class app.
+Assignment 2 is out: the Lost & Found App list, in pairs.
+Next time · Lecture 6
+Navigation
+Feed → item → report: type-safe routes, the back stack, a bottom bar, dialogs and sheets.
+The trap: a whole item passed between screens, and a back button that goes somewhere surprising.
+Bring your screen map from ux-spec: it becomes your navigation graph.
+```
+
+Lecturer: Before next week. Agree your PRD as a team and commit it: Stage 1, the project definition, is due before lecture six. Commit both skills in .claude/skills, and when the agent repeats a mistake in a skill's output, fix the skill, not just the output: that commit is evidence for point ten. Do the take-home lab on the class app: next week starts from its end state, which is also on the course page. Assignment two is out today: the Lost and Found App list, in pairs, due at the end of the semester like all the assignments. Next week, lecture six, navigation: feed to item to report, type-safe routes, the back stack, a bottom bar, dialogs and sheets. The trap: a whole item passed between screens instead of an id, and a back button that goes somewhere surprising. Bring your screen map from ux-spec: it becomes your navigation graph.
+
+#### Slide 60: Direct the AI.
+
+On the slide:
+
+```text
+Own your code.
+talzion.dev · @TalZionDev
+Download the PDF
+In the deck: Download at the top right, then PDF.
+llms.txt for your agent
+The whole lecture as text for Claude Code.
+```
+
+Lecturer: That is lecture five. The sentence on the screen is the same every week, and today it meant two things: you wrote down your own process as skills the agent follows, and you predicted what a screen does before reading what the agent wrote. The link at the bottom takes you back to this deck, where the Download menu produces a PDF of every slide. Next to it, llms.txt is the same lecture as one text file for your agent, with every prompt from today and the take-home lab: download it, drop it in your project, and ask Claude Code about any slide. Thank you.
