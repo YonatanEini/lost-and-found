@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,6 +27,11 @@ import androidx.compose.ui.res.stringResource
 class ItemDetailsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The app was killed and the in-memory Model is empty: this item no longer exists.
+        if (Model.items.isEmpty()) {
+            finish()
+            return
+        }
         setContent {
             // Saveable, because Edit can change the id and the new id must survive rotation.
             var id by rememberSaveable { mutableStateOf(intent.getStringExtra(EXTRA_ID)!!) }
@@ -41,11 +45,8 @@ class ItemDetailsActivity : ComponentActivity() {
                 }
             }
             Screen(stringResource(R.string.item_details), onBack = ::finish) { padding ->
-                val item = Model.find(id)
-                if (item == null) {
-                    // Gone: deleted, or the app was killed and the in-memory Model is empty.
-                    LaunchedEffect(Unit) { finish() }
-                } else {
+                // null for a moment after Edit changes the id or deletes, until its result arrives.
+                Model.find(id)?.let { item ->
                     ItemDetails(
                         item = item,
                         onEdit = {
