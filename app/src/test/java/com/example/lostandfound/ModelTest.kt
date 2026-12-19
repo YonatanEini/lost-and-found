@@ -31,6 +31,12 @@ class ModelTest {
     }
 
     @Test
+    fun addIgnoresDuplicateId() {
+        Model.add(wallet.copy(title = "Same id"))
+        assertEquals(1, Model.items.size)
+    }
+
+    @Test
     fun delete() {
         Model.delete("1")
         assertTrue(Model.items.isEmpty())

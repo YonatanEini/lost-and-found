@@ -19,8 +19,9 @@ object Model {
 
     fun find(id: String) = items.find { it.id == id }
 
+    // Ignores a duplicate id (e.g. Save tapped twice), because ids are the list's keys.
     fun add(item: Item) {
-        items.add(item)
+        if (find(item.id) == null) items.add(item)
     }
 
     // Find by the old id, because the new item may have a different id.
