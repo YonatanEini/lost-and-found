@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 
 class ItemsListActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,7 +48,13 @@ class ItemsListActivity : ComponentActivity() {
                 if (Model.items.isEmpty()) {
                     Text(stringResource(R.string.no_items), Modifier.padding(padding).padding(Spacing))
                 }
-                LazyColumn(contentPadding = padding) {
+                LazyColumn(
+                    // Extra space at the end (the + button is 56dp plus its margin), so it never covers the last row's checkbox.
+                    contentPadding = PaddingValues(
+                        top = padding.calculateTopPadding(),
+                        bottom = padding.calculateBottomPadding() + 56.dp + Spacing * 2,
+                    ),
+                ) {
                     // key = id: ids are unique, so Compose knows which row is which.
                     items(Model.items, key = { it.id }) { item ->
                         ItemRow(
