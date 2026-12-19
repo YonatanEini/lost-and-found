@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">אבדות ומציאות</string>
+    <string name="new_item">פריט חדש</string>
+    <string name="item_details">פרטי הפריט</string>
+    <string name="edit_item">עריכת פריט</string>
+    <string name="back">חזרה</string>
+    <string name="no_items">אין פריטים עדיין. הקישו על + כדי לדווח על פריט.</string>
+    <string name="title">כותרת</string>
+    <string name="id">מזהה</string>
+    <string name="phone">טלפון ליצירת קשר</string>
+    <string name="location">מיקום (היכן אבד או נמצא)</string>
+    <string name="returned">הוחזר</string>
+    <string name="not_returned">לא הוחזר</string>
+    <string name="id_label">מזהה: %1$s</string>
+    <string name="id_taken">המזהה הזה כבר שייך לפריט אחר</string>
+    <string name="required">שדה חובה</string>
+    <string name="save">שמירה</string>
+    <string name="edit">עריכה</string>
+    <string name="delete">מחיקה</string>
+</resources>
