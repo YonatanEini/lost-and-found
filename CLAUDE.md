@@ -13,7 +13,7 @@ Lost & Found board for Android in Jetpack Compose. University assignment (course
 - `Model.kt` - `Item` data class and `Model`, the in-memory "database" (a singleton `object` with a `mutableStateListOf`)
 - `Ui.kt` - shared composables: `Screen` (theme + top bar), `ItemPicture`, `ItemForm` (used by New and Edit)
 - `ItemsListActivity.kt` (launcher), `NewItemActivity.kt`, `ItemDetailsActivity.kt`, `EditItemActivity.kt` - one Activity per screen
-- `res/values/strings.xml` - every user-visible string; `res/drawable/item_picture.xml` - the one static picture
+- `res/values/strings.xml` (English) and `res/values-iw/strings.xml` (Hebrew) - every user-visible string, same keys in both; `res/drawable/item_picture.xml` - the one static picture
 - `app/src/test/...` - JUnit tests for `Model`
 
 ## Rules
@@ -27,6 +27,7 @@ Lost & Found board for Android in Jetpack Compose. University assignment (course
 - Details and Edit close in `onCreate` when `Model` is empty (the app was killed). Never call `finish()` from the composition when `Model.find` is null: it races with the Edit result after an id change (see REVIEW_LOG #3).
 - After any fix, re-test the flows it touches on the emulator: add, edit (including the id), toggle, delete, rotate.
 - Colors and fonts from `MaterialTheme`, spacing from the `Spacing` constant, text from `strings.xml`. No hard-coded strings or colors.
+- Every new string goes in both strings.xml files. RTL must work: use start/end (never left/right), `Icons.AutoMirrored` for arrows, and keep each screen's content inside `Screen` (its full-size `Box` makes the body start on the right in Hebrew). Check new screens with the app locale set to Hebrew.
 - Screens must work with font scale 200%: scroll long content, let text wrap, no fixed heights on text.
 - Keep the code minimal; the students must explain every line. No extra architecture, libraries or features they did not ask for.
 - Never put secrets in git. Never commit build outputs or the screen recording (`*.mp4`).

@@ -43,3 +43,13 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 **How we noticed:** Reviewing `NewItemActivity` line by line, we asked "what if Save runs twice?". We tried a double tap with `adb shell input tap` and could not reproduce it (adb taps are too slow), so this one was found by reading the code, not by seeing a crash.
 
 **The fix** (commit `c441e11`): `Model.add` ignores an item whose id already exists, plus a unit test (`addIgnoresDuplicateId`).
+
+---
+
+## 5. In Hebrew, the "no items" message stayed on the left
+
+**The mistake:** After adding the Hebrew translation (`values-iw/strings.xml`), almost everything flipped right-to-left by itself: the top bar title, the back arrow, the list rows, the checkbox rows and the + button. But the empty-list message "אין פריטים עדיין..." was stuck at the left edge. The reason: Material 3's `Scaffold` places its body at x = 0 without mirroring it for RTL. The other screens didn't show the problem only because their content is full width (a `fillMaxWidth` button or text field stretches the column). The message is narrower than the screen, so it stayed on the left. The agent wrote `Screen` in English and never checked it in RTL.
+
+**How we noticed:** We set the app's language to Hebrew on the emulator (`adb shell cmd locale set-app-locales com.example.lostandfound --locales iw-IL`) and took a screenshot of the empty list. In the UI dump, the text bounds started at x=42 instead of ending at the right edge.
+
+**The fix:** In `Screen` (`Ui.kt`), the Scaffold body is now `Box(Modifier.fillMaxSize()) { content(padding) }`. A `Box` places its children at the start, which is the right side in Hebrew. The fix is in one place, so future screens get it too. We checked again in Hebrew (the text now ends at the right edge) and in English (still on the left).

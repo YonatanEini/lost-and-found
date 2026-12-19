@@ -25,7 +25,7 @@
 ## Ui.kt - רכיבים משותפים
 
 - `Spacing = 16.dp`, `PictureSize = 56.dp` - ריווח אחד וגודל תמונה אחד לכל האפליקציה, כדי שהכל יהיה עקבי ולא יהיו מספרים מפוזרים בקוד.
-- `Screen(title, onBack, floatingActionButton, content)` - המסגרת של כל מסך: `MaterialTheme`, `Scaffold` ו-`TopAppBar` עם כותרת. אם `onBack` לא `null`, מוצג חץ חזרה. החץ הוא `Icons.AutoMirrored.Filled.ArrowBack`, שמתהפך לבד בשפות מימין לשמאל. `@OptIn(ExperimentalMaterial3Api::class)` נדרש כי `TopAppBar` עדיין מסומן ניסיוני ב-Material 3. ה-`content` מקבל `PaddingValues` כדי שהתוכן לא יוסתר מתחת לסרגל העליון.
+- `Screen(title, onBack, floatingActionButton, content)` - המסגרת של כל מסך: `MaterialTheme`, `Scaffold` ו-`TopAppBar` עם כותרת. אם `onBack` לא `null`, מוצג חץ חזרה. החץ הוא `Icons.AutoMirrored.Filled.ArrowBack`, שמתהפך לבד בשפות מימין לשמאל. `@OptIn(ExperimentalMaterial3Api::class)` נדרש כי `TopAppBar` עדיין מסומן ניסיוני ב-Material 3. ה-`content` מקבל `PaddingValues` כדי שהתוכן לא יוסתר מתחת לסרגל העליון. את התוכן עוטפים ב-`Box(Modifier.fillMaxSize())`: ה-`Scaffold` של Material 3 מניח את התוכן בקצה השמאלי גם בעברית, ו-`Box` מניח את הילדים שלו ב-start, שהוא הצד הימני בעברית (REVIEW_LOG #5).
 - `ItemPicture` - התמונה הסטטית האחת (`R.drawable.item_picture`), צבועה בצבע `primary` של ה-Theme. `contentDescription = null` כי היא קישוטית: הכותרת שלידה כבר אומרת מה הפריט (קורא מסך לא יקריא אותה).
 - `ItemForm(item, onSave, modifier, onDelete)` - הטופס של "פריט חדש" (`item = null`) ושל "עריכה" (הפריט, ועוד כפתור מחיקה כש-`onDelete` לא `null`). טופס אחד במקום שניים.
   - חמשת המשתנים עם `rememberSaveable { mutableStateOf(...) }` - הערך ההתחלתי מהפריט (או ריק), ונשמר בסיבוב מסך.
@@ -70,9 +70,18 @@
 
 ## משאבים ו-Manifest
 
-- `res/values/strings.xml` - כל הטקסטים במסך. אין טקסט קשיח בקוד (`stringResource(R.string...)`). `id_label` הוא `ID: %1$s`, ו-`stringResource(R.string.id_label, item.id)` משבץ בו את ה-id.
+- `res/values/strings.xml` (אנגלית) ו-`res/values-iw/strings.xml` (עברית) - כל הטקסטים במסך, עם אותם מפתחות בשני הקבצים. Android בוחר את הקובץ לפי שפת הטלפון (`iw` הוא הקוד הישן של עברית, וזה מה ש-Android מחפש). אין טקסט קשיח בקוד (`stringResource(R.string...)`). `id_label` הוא `ID: %1$s`, ו-`stringResource(R.string.id_label, item.id)` משבץ בו את ה-id.
 - `res/drawable/item_picture.xml` - התמונה הסטטית (Vector, אייקון "inventory_2" של Material). זה XML של תמונה, לא Layout. אין באפליקציה אף Layout ב-XML.
 - `AndroidManifest.xml` - ארבעת ה-Activities, `supportsRtl="true"`, ו-Theme מובנה בלי ActionBar (הסרגל העליון הוא של Compose).
+
+## עברית ו-RTL (מימין לשמאל)
+
+- בקוד עצמו לא היה צריך לשנות כמעט כלום. כשהשפה עברית, Compose הופך את כיוון הפריסה (`LayoutDirection.Rtl`) לבד: `Row` מסדר מימין לשמאל, `start` הוא ימין, טקסט מיושר לימין, וכפתור ה-+ עובר לשמאל.
+- לכן בקוד אין `left` או `right`, רק `start` ו-`end` (ברירת המחדל של `Row`, `Column` ו-`padding`).
+- חץ החזרה הוא `Icons.AutoMirrored`, ולכן בעברית הוא מצביע ימינה.
+- `android:supportsRtl="true"` ב-Manifest מאפשר את כל זה.
+- השינוי היחיד בקוד: ה-`Box` ב-`Screen` (ראו למעלה).
+- טקסט באנגלית או מספרים בתוך מסך עברי (למשל טלפון או כותרת באנגלית) מוצגים נכון, כי Android מטפל בטקסט דו-כיווני.
 
 ## בדיקות
 
@@ -84,4 +93,5 @@
 - **למה `object` ולא ViewModel?** הנתונים צריכים להיות משותפים לארבעה Activities. ViewModel שייך ל-Activity אחד. אובייקט יחיד הוא המודל בזיכרון שהמטלה ביקשה.
 - **איך הרשימה מתעדכנת אחרי עריכה?** היא קוראת מ-`mutableStateListOf`. כל שינוי ברשימה גורם לציור מחדש של מי שקורא ממנה.
 - **מה קורה בסיבוב באמצע הקלדה?** הטקסט ב-`rememberSaveable`, אז הוא נשמר. ה-Activity נבנה מחדש, ה-Model לא.
+- **איך עובד ה-RTL?** שפת הטלפון עברית, אז נבחר `values-iw/strings.xml` והפריסה מתהפכת. משתמשים ב-start/end ובאייקון AutoMirrored. ה-`Box` ב-`Screen` מתקן את ה-Scaffold.
 - **איך עריכת id עובדת?** עדכון לפי ה-id הישן, ומסך הפרטים מקבל את ה-id החדש דרך Activity Result.

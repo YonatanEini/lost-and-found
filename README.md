@@ -11,6 +11,7 @@ A simple lost and found board for Android, written in Kotlin with Jetpack Compos
 - Each screen is its own Activity, opened with an Intent.
 - Data lives in an in-memory model (`Model`), so it is gone when the app closes.
 - Nothing is lost on rotation, including text typed in a form. Works with font size at 200%.
+- Hebrew and English. The app follows the phone's language (Hebrew phone: Hebrew app), and the layout flips right-to-left in Hebrew.
 
 ## Requirements to build
 
@@ -40,7 +41,7 @@ Under `app/src/main/java/com/example/lostandfound/`:
 - `Ui.kt` - shared composables: `Screen` (theme and top bar), `ItemPicture`, `ItemForm` (New and Edit)
 - `ItemsListActivity.kt`, `NewItemActivity.kt`, `ItemDetailsActivity.kt`, `EditItemActivity.kt` - one Activity per screen
 
-`app/src/test/.../ModelTest.kt` - JUnit tests for the model. Strings are in `res/values/strings.xml`, the item picture is `res/drawable/item_picture.xml`.
+`app/src/test/.../ModelTest.kt` - JUnit tests for the model. Strings are in `res/values/strings.xml` (English) and `res/values-iw/strings.xml` (Hebrew), the item picture is `res/drawable/item_picture.xml`.
 
 ## Screen recording
 
