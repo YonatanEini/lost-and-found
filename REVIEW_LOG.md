@@ -73,3 +73,63 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 **How we noticed:** John reported "checking returned didn't update the UI". We could not reproduce that on the first rows (each toggle updated at once, also checked with `uiautomator`). The tester subagent then filled the list with 9+ items and found that the last checkbox could not be tapped at all, in portrait, landscape and at 200% font. This is the case where checking "returned" does nothing visible to the item, so we think it is what John saw.
 
 **The fix** (commit `95f60d9`): extra bottom padding for the list, the size of the button and its margin: `bottom = padding.calculateBottomPadding() + 56.dp + Spacing * 2`. The tester re-checked that the last checkbox is above the button and toggles, in all four cases.
+
+---
+
+Entries 8-14 come from checking the code against the L4 and L5 class patterns (`docs/lectures/`). From here on we use the class format.
+
+## 8 · No app theme and no dark mode
+
+**Generated:** `Screen` (`Ui.kt`) wrapped every screen in a plain `MaterialTheme { }`: the default light colours, always, with no app theme and nowhere to put the spacing scale.
+**Why wrong:** L4: colours, type and shapes come from the app's `MaterialTheme`, in light and dark. With the default scheme the app ignored the phone's dark setting, and the dark preview could never be right.
+**Found by:** the L4 check, by reading `Ui.kt:57` (`grep isSystemInDarkTheme` found nothing).
+**Fix** (commit `e2a9218`): `LostFoundTheme` in `Theme.kt` picks `darkColorScheme()` or `lightColorScheme()` from `isSystemInDarkTheme()` and provides the spacing scale. `Screen` uses it.
+**Rule:** CLAUDE.md, UI rules: "Colours, type and shapes come from `MaterialTheme` only, through `LostFoundTheme`."
+
+## 9 · Spacing was a global constant, plus a 56.dp literal
+
+**Generated:** `val Spacing = 16.dp` in `Ui.kt:45`, and `56.dp + Spacing * 2` for the list's bottom padding (`ItemsListActivity.kt:55`).
+**Why wrong:** L4: spacing comes from a `MaterialTheme.spacing` CompositionLocal with a scale (xs to xxl), never an invented dp. A global constant can't be changed per theme, and `56.dp` was a magic number with no name.
+**Found by:** the L4 check (`grep "\.dp"` outside the theme).
+**Fix** (commit `e2a9218`): `Spacing` data class, `LocalSpacing` and the `MaterialTheme.spacing` getter in `Theme.kt`. Every gap is now `MaterialTheme.spacing.l` (or `.s`). The `+` button size is the named token `FabSize`, next to `PictureSize`.
+**Rule:** CLAUDE.md, UI rules: "Spacing comes from `MaterialTheme.spacing`... A dp literal is allowed only for the size of a thing, and only in `Theme.kt`."
+
+## 10 · The list row was a clickable Row, and long titles had no limit
+
+**Generated:** `ItemRow` was `Row(Modifier.fillMaxWidth().clickable(...).padding(...))` with a divider, and the title `Text` had no `maxLines`.
+**Why wrong:** L4: a tappable item is `Card(onClick)`, so the whole card is one touch target with the right ripple and semantics. A very long title pushed the row to many lines.
+**Found by:** the L4 check (`ItemsListActivity.kt:81-91`), then on the emulator with a long Hebrew title.
+**Fix** (commit `e2a9218`): `Card(onClick = onClick)` around the row, cards spaced with `spacing.s`. The title has `maxLines = 2` and an ellipsis, and the id line `maxLines = 1`. The details screen still shows the full title.
+**Rule:** CLAUDE.md, UI rules: "A clickable card is `Card(onClick)`" and "Text that can be long in a list has `maxLines` and an ellipsis."
+
+## 11 · Content stretched across the whole tablet or landscape screen
+
+**Generated:** no screen limited its width. In landscape the text fields and buttons were 2400 px wide.
+**Why wrong:** L4: content is at most 600 dp wide and centred, so lines stay readable on tablets and in landscape.
+**Found by:** the L4 check (`grep widthIn` found nothing), and a landscape screenshot.
+**Fix** (commit `e2a9218`): in `Screen`, the full-size `Box` (kept for RTL, entry 5) now centres an inner `Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxSize())`. One place, every screen. We checked the list and details in landscape, in Hebrew.
+**Rule:** CLAUDE.md, UI rules: "Content is at most `ContentMaxWidth` (600 dp) wide and centred."
+
+## 12 · No previews at all
+
+**Generated:** not one `@Preview`. Every look had to be checked by running the app on the emulator.
+**Why wrong:** L4: every component has `@ThemePreviews` (light, dark, Hebrew, 200% font, 320 dp, tablet), so problems in dark mode, RTL or big fonts show up in Android Studio without running the app.
+**Found by:** the L4 check (`grep Preview`).
+**Fix** (commit `e2a9218`): the `@ThemePreviews` annotation and `SampleItems` in `Theme.kt`. Previews for `ItemPicture`, `ItemRow`, the list (full and empty), the details, `Field`, and the form (new, and edit with an id error). The Hebrew preview uses `locale = "iw"`, to match our `values-iw` folder.
+**Rule:** CLAUDE.md, UI rules: "Every component takes its data as parameters and has a `@ThemePreviews` preview."
+
+## 13 · Screens read Model directly, so they could not be previewed
+
+**Generated:** each Activity's `setContent` built its UI while reading `Model.items` inline, and `ItemForm` called `Model.otherIds(...)` itself (`Ui.kt:107`).
+**Why wrong:** L5: screens are stateless, `Content(state, onEvent)`, and the lowest common parent owns the state. A composable that reaches into the `Model` singleton can't get a preview or a test without a filled-in `Model`.
+**Found by:** the L5 check, when we tried to write the previews for entry 12.
+**Fix** (commit `e2a9218`): `ItemsListContent(items, onEvent)`, `ItemDetailsContent(item, onEvent)` and `ItemFormContent(state, onEvent)`, each with a small sealed `Event` type. The Activity's `setContent` is the route: it reads `Model` and turns each event into a `Model` change or an Intent. `ItemForm` stays the owner of the typed values (`rememberSaveable`). The screen gets `otherIds` from its caller, taken once with `remember` when the form opens. No ViewModel or Navigation (those are lectures 6-7). Typing this also caught a hidden type issue: `Model.otherIds` returned `List<String?>`, which we fixed in `Model`.
+**Rule:** CLAUDE.md, Screen and list rules: "Screens are stateless: `XxxContent(state, onEvent)`... The Activity's `setContent` is the route."
+
+## 14 · CLAUDE.md had no class UI and state rules
+
+**Generated:** our CLAUDE.md had general rules only, so nothing stopped the agent from making the mistakes in entries 8-13.
+**Why wrong:** L4 and L5 each end with rules for CLAUDE.md, so the agent follows them next time without being told.
+**Found by:** comparing our CLAUDE.md with the class project's.
+**Fix:** added "UI rules (L4)", "State rules (L5)" and "Screen and list rules (L5)", adapted to our app: Activities as routes, `values-iw`. Two choices are written down. Loading and Error states will come in A3/A4: today the data is in memory and synchronous, so those states can't happen. And there are no plurals, because the app shows no counts.
+**Rule:** the three new sections themselves.
