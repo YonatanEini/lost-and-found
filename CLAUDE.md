@@ -62,7 +62,7 @@ Lost & Found board for Android in Jetpack Compose. University assignment (course
 - No I/O, sorting or filtering in a composable body: use `remember(keys) { … }` or a pure, tested function in `Model`.
 - Side effects only in effect APIs (`LaunchedEffect`, `DisposableEffect` …) or in event handlers, never in the composable body.
 - Lists longer than a screen are lazy, with `key = { it.id }`.
-- Every list screen has Loading, Empty, Error and Content states. In A2 the data is in memory and synchronous, so only Empty and Content can happen; add Loading and Error (a sealed `UiState`) when data comes from disk or network.
+- Every list screen has Loading, Empty, Error and Content states: a sealed `XxxUiState` (`Loading`, `Error(message)`, `Content(items)`; Empty is `Content` with an empty list), skeleton cards for Loading, the message and Try again (`Retry` event) for Error, texts in both strings.xml files, and one `@ThemePreviews` preview per state. In A2 the route always sends `Content` (in-memory data cannot load or fail); A3/A4 use the other states.
 
 ## How to run
 

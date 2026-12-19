@@ -17,4 +17,7 @@
     <string name="save">Save</string>
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
+    <string name="loading">Loading items…</string>
+    <string name="load_error">Couldn’t load the items.</string>
+    <string name="try_again">Try again</string>
 </resources>

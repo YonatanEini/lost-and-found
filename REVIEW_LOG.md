@@ -131,5 +131,13 @@ Entries 8-14 come from checking the code against the L4 and L5 class patterns (`
 **Generated:** our CLAUDE.md had general rules only, so nothing stopped the agent from making the mistakes in entries 8-13.
 **Why wrong:** L4 and L5 each end with rules for CLAUDE.md, so the agent follows them next time without being told.
 **Found by:** comparing our CLAUDE.md with the class project's.
-**Fix:** added "UI rules (L4)", "State rules (L5)" and "Screen and list rules (L5)", adapted to our app: Activities as routes, `values-iw`. Two choices are written down. Loading and Error states will come in A3/A4: today the data is in memory and synchronous, so those states can't happen. And there are no plurals, because the app shows no counts.
+**Fix:** added "UI rules (L4)", "State rules (L5)" and "Screen and list rules (L5)", adapted to our app: Activities as routes, `values-iw`. There are no plurals, because the app shows no counts. At first we also wrote that Loading and Error would wait for A3/A4, because in-memory data cannot load or fail. We changed that, see entry 15.
 **Rule:** the three new sections themselves.
+
+## 15 · The list screen had no Loading or Error state
+
+**Generated:** `ItemsListContent(items: List<Item>, ...)` could show only Empty or Content. In entry 14 the agent called Loading and Error "not needed yet", because the data is in memory.
+**Why wrong:** L5 (slide 50, take-home T.4): every list screen has Loading, Empty, Error and Content, as one sealed type, so impossible mixes (loading and error at once) can't happen, and each state has its preview. A3/A4 will load from a database, and the screen should already know how to show waiting and failure. John asked for it now.
+**Found by:** John, reviewing the round-4 report.
+**Fix** (commit in this entry's commit): `sealed interface ListUiState { Loading; Error(message); Content(items) }`, and `ItemsListContent(state, onEvent)` switches on it with `when`. Loading shows 6 skeleton cards (the size of a row, no text, with a "Loading items…" description for screen readers). Error shows the message and a Try again button that sends `ListEvent.Retry`. Empty is `Content` with an empty list. New strings `loading`, `load_error`, `try_again` are in English and Hebrew. There are four previews, one per state. The route still sends only `Content(Model.items)`, and `Retry` does nothing yet. Both are marked with a `shortcut:` comment until A3/A4.
+**Rule:** CLAUDE.md, Screen and list rules: "Every list screen has Loading, Empty, Error and Content states: a sealed `XxxUiState`..."

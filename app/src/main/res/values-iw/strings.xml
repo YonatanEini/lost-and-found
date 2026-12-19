@@ -17,4 +17,7 @@
     <string name="save">שמירה</string>
     <string name="edit">עריכה</string>
     <string name="delete">מחיקה</string>
+    <string name="loading">טוען פריטים…</string>
+    <string name="load_error">לא הצלחנו לטעון את הפריטים.</string>
+    <string name="try_again">נסו שוב</string>
 </resources>

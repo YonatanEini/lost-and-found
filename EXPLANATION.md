@@ -57,11 +57,13 @@
 - `ListEvent` - שלושה אירועים: `Add`, `Open(id)`, `SetReturned(id, returned)`. מעבירים id, לא את הפריט.
 - ה-Route הוא ה-`setContent` של ה-Activity: הוא קורא את `Model.items` ומעביר אותם ל-`ItemsListContent`, ומתרגם כל אירוע לפעולה: `Add` פותח `NewItemActivity` עם `Intent`, `Open` פותח `ItemDetailsActivity` עם `putExtra(EXTRA_ID, id)`, ו-`SetReturned` עושה `Model.update(it.id, it.copy(returned = ...))` - מחליפים את הפריט בעותק, הרשימה משתנה, והשורה מצטיירת מחדש לבד.
 - `ItemsListContent(items, onEvent)` - המסך עצמו, Stateless: `Screen` עם `onBack = null` (אין לאן לחזור) וכפתור `+` (`FloatingActionButton`).
-- מצבים: אם הרשימה ריקה מוצגת הודעה "No items yet" (Empty), אחרת הכרטיסים (Content). אין Loading ו-Error כי הנתונים בזיכרון ומגיעים מיד, בלי טעינה ובלי שגיאה. יתווספו במטלות 3-4 עם מסד נתונים.
+- `ListUiState` - `sealed interface` עם שלושה מצבים: `Loading`, `Error(message)` ו-`Content(items)`. סוג אחד במקום `isLoading` + `error` + רשימה, כך שאי אפשר להגיע למצב חסר משמעות (טוען וגם שגיאה). ה-`when` במסך חייב לטפל בכל מצב.
+- מצבים במסך: `Loading` - שישה כרטיסי שלד (`LoadingList`) בגודל של שורה, בלי טקסט, עם תיאור "טוען פריטים…" לקורא מסך. `Error` - הודעת השגיאה בצבע `colorScheme.error` וכפתור "נסו שוב" ששולח `ListEvent.Retry`. `Content` עם רשימה ריקה - ההודעה "No items yet" (זה מצב Empty). `Content` עם פריטים - הכרטיסים (`ItemList`).
+- ה-Route שולח היום תמיד `Content(Model.items)`, ו-`Retry` לא עושה כלום: נתונים בזיכרון מוכנים מיד ולא נכשלים. ההערה `shortcut:` מסמנת שבמטלות 3-4, עם מסד נתונים, ה-Route ישלח `Loading` ו-`Error`.
 - `LazyColumn` עם `items(items, key = { it.id })` - ה-key עוזר ל-Compose לדעת איזו שורה היא איזו כשמשהו משתנה. הכרטיסים עם רווח `spacing.s` ביניהם.
 - `contentPadding` של הרשימה: ריווח בצדדים (`start`/`end`), למעלה הריווח של ה-Scaffold, ולמטה עוד `FabSize + spacing.l * 2` (גובה כפתור ה-+ והשוליים שלו). בלי זה, כשיש הרבה פריטים, הכפתור מסתיר את ה-Checkbox של השורה האחרונה (REVIEW_LOG #7).
 - `ItemRow` הוא Stateless: מקבל פריט ושתי פונקציות (lambda), ומדווח על לחיצות. הוא `Card(onClick)`, כך שכל הכרטיס הוא אזור לחיצה אחד (REVIEW_LOG #10). לכותרת `maxLines = 2` ולשורת ה-id `maxLines = 1`, עם שלוש נקודות (`TextOverflow.Ellipsis`), כדי שכותרת ארוכה מאוד לא תמתח את הכרטיס. `Modifier.weight(1f)` נותן לטקסט את כל הרוחב הפנוי, כך שכותרת ארוכה או גופן גדול נשברים לשורה חדשה ולא דוחפים את ה-Checkbox החוצה. ל-Checkbox יש `contentDescription` לקורא מסך.
-- בסוף הקובץ: Previews לשורה, לרשימה מלאה ולרשימה ריקה.
+- בסוף הקובץ: Previews לשורה ולכל מצב: רשימה מלאה, ריקה, טוען ושגיאה.
 
 ## NewItemActivity.kt - פריט חדש
 
@@ -114,5 +116,5 @@
 - **איך עובד ה-RTL?** שפת הטלפון עברית, אז נבחר `values-iw/strings.xml` והפריסה מתהפכת. משתמשים ב-start/end ובאייקון AutoMirrored. ה-`Box` ב-`Screen` מתקן את ה-Scaffold.
 - **מה זה Route ו-Content?** ה-Content (למשל `ItemsListContent`) מקבל רק ערכים ופונקציה אחת `onEvent`, ולכן אפשר להציג אותו ב-Preview. ה-Route מחזיק את ה-State ומחליט מה לעשות בכל אירוע. אצלנו ה-Route הוא ה-`setContent` של כל Activity (ובטופס: `ItemForm`). ViewModel ו-Navigation יגיעו בהרצאות 6-7.
 - **למה `MaterialTheme.spacing` ולא `16.dp`?** כל הרווחים מסולם אחד, במקום אחד. אם רוצים לשנות, משנים ב-`Theme.kt` וכל האפליקציה מתעדכנת.
-- **איפה Loading ו-Error?** הנתונים בזיכרון ומגיעים מיד, אז אין טעינה ואין שגיאה. יש Empty ו-Content. כשיגיע מסד נתונים (מטלות 3-4) נוסיף `sealed interface UiState` עם ארבעת המצבים.
+- **למה יש Loading ו-Error אם הנתונים בזיכרון?** כך לימדו בהרצאה 5: לכל מסך רשימה ארבעה מצבים. היום ה-Route שולח רק `Content`, אבל המסך כבר יודע להציג טעינה ושגיאה, ורואים אותם ב-Previews. במטלות 3-4, עם מסד נתונים, רק ה-Route ישתנה.
 - **איך עריכת id עובדת?** עדכון לפי ה-id הישן, ומסך הפרטים מקבל את ה-id החדש דרך Activity Result.
