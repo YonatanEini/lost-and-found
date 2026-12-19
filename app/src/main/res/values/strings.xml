@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Lost &amp; Found</string>
+    <string name="new_item">New item</string>
+    <string name="item_details">Item details</string>
+    <string name="edit_item">Edit item</string>
+    <string name="back">Back</string>
+    <string name="no_items">No items yet. Tap + to report one.</string>
+    <string name="title">Title</string>
+    <string name="id">ID</string>
+    <string name="phone">Contact phone</string>
+    <string name="location">Location (where lost or found)</string>
+    <string name="returned">Returned</string>
+    <string name="not_returned">Not returned</string>
+    <string name="id_label">ID: %1$s</string>
+    <string name="id_taken">This ID is already used by another item</string>
+    <string name="required">Required</string>
+    <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+</resources>
