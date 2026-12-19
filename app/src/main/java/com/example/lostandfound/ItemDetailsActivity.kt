@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,7 +41,11 @@ class ItemDetailsActivity : ComponentActivity() {
                 }
             }
             Screen(stringResource(R.string.item_details), onBack = ::finish) { padding ->
-                Model.find(id)?.let { item ->
+                val item = Model.find(id)
+                if (item == null) {
+                    // Gone: deleted, or the app was killed and the in-memory Model is empty.
+                    LaunchedEffect(Unit) { finish() }
+                } else {
                     ItemDetails(
                         item = item,
                         onEdit = {

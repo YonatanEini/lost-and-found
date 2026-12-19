@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
@@ -15,7 +16,11 @@ class EditItemActivity : ComponentActivity() {
         val oldId = intent.getStringExtra(EXTRA_ID)!!
         setContent {
             Screen(stringResource(R.string.edit_item), onBack = ::finish) { padding ->
-                Model.find(oldId)?.let { item ->
+                val item = Model.find(oldId)
+                if (item == null) {
+                    // Gone: saved or deleted, or the app was killed and the in-memory Model is empty.
+                    LaunchedEffect(Unit) { finish() }
+                } else {
                     ItemForm(
                         item = item,
                         onSave = {
