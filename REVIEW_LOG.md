@@ -52,4 +52,4 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 
 **How we noticed:** We set the app's language to Hebrew on the emulator (`adb shell cmd locale set-app-locales com.example.lostandfound --locales iw-IL`) and took a screenshot of the empty list. In the UI dump, the text bounds started at x=42 instead of ending at the right edge.
 
-**The fix:** In `Screen` (`Ui.kt`), the Scaffold body is now `Box(Modifier.fillMaxSize()) { content(padding) }`. A `Box` places its children at the start, which is the right side in Hebrew. The fix is in one place, so future screens get it too. We checked again in Hebrew (the text now ends at the right edge) and in English (still on the left).
+**The fix** (commit `cb85a42`): in `Screen` (`Ui.kt`), the Scaffold body is now `Box(Modifier.fillMaxSize()) { content(padding) }`. A `Box` places its children at the start, which is the right side in Hebrew. The fix is in one place, so future screens get it too. We checked again in Hebrew (the text now ends at the right edge) and in English (still on the left).
