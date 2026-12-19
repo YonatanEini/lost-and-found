@@ -143,6 +143,7 @@ fun ItemForm(
                 .fillMaxWidth()
                 .toggleable(returned, role = Role.Checkbox) { returned = it },
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing),
         ) {
             Checkbox(checked = returned, onCheckedChange = null)
             Text(stringResource(R.string.returned))
