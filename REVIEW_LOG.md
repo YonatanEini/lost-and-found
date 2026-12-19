@@ -53,3 +53,23 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 **How we noticed:** We set the app's language to Hebrew on the emulator (`adb shell cmd locale set-app-locales com.example.lostandfound --locales iw-IL`) and took a screenshot of the empty list. In the UI dump, the text bounds started at x=42 instead of ending at the right edge.
 
 **The fix** (commit `cb85a42`): in `Screen` (`Ui.kt`), the Scaffold body is now `Box(Modifier.fillMaxSize()) { content(padding) }`. A `Box` places its children at the start, which is the right side in Hebrew. The fix is in one place, so future screens get it too. We checked again in Hebrew (the text now ends at the right edge) and in English (still on the left).
+
+---
+
+## 6. "This ID already belongs to another item" right after saving a new item
+
+**The mistake:** In `ItemForm` the id check was `Model.isIdTaken(id, item?.id)`, read from the live model on every redraw. When you press Save on a new item, `Model.add` puts it in the list, and the form redraws once more while the screen closes. Now it finds its own id in the model and shows the red error for a moment. Same for the disabled Save button.
+
+**How we noticed:** John watched the Hebrew demo video and saw the error after adding the second item. We went through the recording frame by frame: the frame right after Save on item "Keys" (id 18) showed the red error under the id field, and the next frame was the list.
+
+**The fix** (commit `c10809a`): the form reads the ids of the *other* items once, when it opens: `val otherIds = remember { Model.otherIds(item?.id) }`, and checks `id.trim() in otherIds`. After Save the new item is in the model, but not in that list, so no error. `Model.isIdTaken` became `Model.otherIds`, with an updated unit test. A tester subagent then recorded the moment of Save for several items and the error did not appear in any frame.
+
+---
+
+## 7. The + button covered the last row's "returned" checkbox
+
+**The mistake:** The list used only the Scaffold padding: `LazyColumn(contentPadding = padding)`. The floating + button sits on top of the list, so once there are enough items, the last row cannot scroll above it. In Hebrew (RTL) the button is bottom-left, exactly where the row's checkbox is. Tapping the checkbox opened "New item" instead of changing the status.
+
+**How we noticed:** John reported "checking returned didn't update the UI". We could not reproduce that on the first rows (each toggle updated at once, also checked with `uiautomator`). The tester subagent then filled the list with 9+ items and found that the last checkbox could not be tapped at all, in portrait, landscape and at 200% font. This is the case where checking "returned" does nothing visible to the item, so we think it is what John saw.
+
+**The fix** (commit `95f60d9`): extra bottom padding for the list, the size of the button and its margin: `bottom = padding.calculateBottomPadding() + 56.dp + Spacing * 2`. The tester re-checked that the last checkbox is above the button and toggles, in all four cases.

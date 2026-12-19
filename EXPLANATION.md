@@ -19,7 +19,7 @@
   - `add(item)` - מוסיף, אבל רק אם ה-id לא קיים כבר (הגנה מלחיצה כפולה על Save, ראו REVIEW_LOG #4). ה-id חייב להיות ייחודי, כי הוא ה-key של ה-`LazyColumn`.
   - `update(oldId, item)` - מחפש לפי ה-id **הישן**, כי בעריכה ה-id עצמו יכול להשתנות. מחליף את הפריט באותו מקום ברשימה. אם לא נמצא (`index == -1`), לא עושה כלום.
   - `delete(id)` - מוחק את הפריט.
-  - `isIdTaken(id, ownId)` - האם id כבר שייך לפריט **אחר**. ב"פריט חדש" `ownId` הוא `null`; בעריכה זה ה-id המקורי, כך שהשארת אותו id לא נחשבת כפילות.
+  - `otherIds(ownId)` - רשימת ה-ids של כל הפריטים **האחרים**. ב"פריט חדש" `ownId` הוא `null`, אז כל ה-ids נחשבים; בעריכה מוציאים את ה-id המקורי של הפריט, כך שהשארת אותו id לא נחשבת כפילות.
 - ההערה `shortcut:` מסמנת שזה זמני: במטלות 3-4 יבוא מסד נתונים אמיתי.
 
 ## Ui.kt - רכיבים משותפים
@@ -29,7 +29,8 @@
 - `ItemPicture` - התמונה הסטטית האחת (`R.drawable.item_picture`), צבועה בצבע `primary` של ה-Theme. `contentDescription = null` כי היא קישוטית: הכותרת שלידה כבר אומרת מה הפריט (קורא מסך לא יקריא אותה).
 - `ItemForm(item, onSave, modifier, onDelete)` - הטופס של "פריט חדש" (`item = null`) ושל "עריכה" (הפריט, ועוד כפתור מחיקה כש-`onDelete` לא `null`). טופס אחד במקום שניים.
   - חמשת המשתנים עם `rememberSaveable { mutableStateOf(...) }` - הערך ההתחלתי מהפריט (או ריק), ונשמר בסיבוב מסך.
-  - `idTaken` ו-`canSave` מחושבים מחדש בכל ציור. Save מושבת (`enabled = canSave`) כשהכותרת או ה-id ריקים או כשה-id תפוס. אין צורך ב-if ידני: משנים State והכפתור מתעדכן לבד.
+  - `otherIds = remember { Model.otherIds(item?.id) }` - את ה-ids של הפריטים האחרים קוראים **פעם אחת**, כשהטופס נפתח. למה? אחרי Save הפריט החדש כבר נמצא ב-Model, והטופס מצטייר עוד פעם לפני שהמסך נסגר. אם היינו בודקים מול ה-Model החי, הטופס היה מוצא את ה-id של עצמו ומציג לרגע "המזהה כבר שייך לפריט אחר" (REVIEW_LOG #6). `remember` מספיק כאן (לא `rememberSaveable`): אחרי סיבוב הרשימה פשוט נקראת שוב, וזה עדיין לפני ה-Save.
+  - `idTaken = id.trim() in otherIds`, ו-`canSave` מחושבים מחדש בכל ציור. Save מושבת (`enabled = canSave`) כשהכותרת או ה-id ריקים או כשה-id תפוס. אין צורך ב-if ידני: משנים State והכפתור מתעדכן לבד.
   - `Column` עם `verticalScroll` - כדי שבגופן 200% או במצב שוכב אפשר לגלול ושום דבר לא נחתך.
   - `OutlinedTextField` לכל שדה. ב-id: `isError = idTaken`, וטקסט העזרה מתחלף ל"ה-id תפוס". בטלפון: מקלדת טלפון (`KeyboardType.Phone`).
   - שורת "הוחזר": כל ה-`Row` הוא `toggleable` עם `Role.Checkbox`, כך שגם לחיצה על הטקסט מסמנת, וקורא מסך מבין שזו תיבת סימון. לכן ל-`Checkbox` עצמו יש `onCheckedChange = null`. `spacedBy(Spacing)` שם רווח בין התיבה לטקסט (REVIEW_LOG #1).
@@ -42,6 +43,7 @@
 - `Screen` עם `onBack = null` (אין לאן לחזור) וכפתור `+` (`FloatingActionButton`) שפותח את `NewItemActivity` עם `Intent`.
 - אם הרשימה ריקה מוצגת הודעה "No items yet".
 - `LazyColumn` עם `items(Model.items, key = { it.id })` - ה-key עוזר ל-Compose לדעת איזו שורה היא איזו כשמשהו משתנה.
+- `contentPadding` של הרשימה: למעלה ולמטה הריווח של ה-Scaffold, ולמטה עוד `56.dp + Spacing * 2` (גובה כפתור ה-+ והשוליים שלו). בלי זה, כשיש הרבה פריטים, הכפתור מסתיר את ה-Checkbox של השורה האחרונה, ולחיצה עליו פותחת "פריט חדש" במקום לסמן (REVIEW_LOG #7).
 - סימון ה-Checkbox: `Model.update(item.id, item.copy(returned = it))` - מחליפים את הפריט בעותק, הרשימה משתנה, והשורה מצטיירת מחדש לבד.
 - לחיצה על שורה: `Intent` ל-`ItemDetailsActivity` עם `putExtra(EXTRA_ID, item.id)`.
 - `ItemRow` הוא Stateless: מקבל פריט ושתי פונקציות (lambda), ומדווח על לחיצות. ה-State נשאר במודל (State hoisting). `Modifier.weight(1f)` נותן לטקסט את כל הרוחב הפנוי, כך שכותרת ארוכה או גופן גדול נשברים לשורה חדשה ולא דוחפים את ה-Checkbox החוצה. ל-Checkbox יש `contentDescription` לקורא מסך.
@@ -85,7 +87,7 @@
 
 ## בדיקות
 
-- `ModelTest.kt` - חמש בדיקות JUnit: עדכון שמשנה id, סימון "הוחזר", מחיקה, התעלמות מ-id כפול ב-`add`, ו-`isIdTaken`. `@Before` מנקה את הרשימה לפני כל בדיקה, כי `Model` הוא אובייקט יחיד שמשותף לכל הבדיקות.
+- `ModelTest.kt` - חמש בדיקות JUnit: עדכון שמשנה id, סימון "הוחזר", מחיקה, התעלמות מ-id כפול ב-`add`, ו-`otherIds`. `@Before` מנקה את הרשימה לפני כל בדיקה, כי `Model` הוא אובייקט יחיד שמשותף לכל הבדיקות.
 - להריץ: `gradlew.bat assembleDebug test`.
 
 ## שאלות שכדאי להתכונן אליהן
