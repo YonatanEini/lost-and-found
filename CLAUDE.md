@@ -1,0 +1,37 @@
+# CLAUDE.md
+
+Lost & Found board for Android in Jetpack Compose. University assignment (course 681180, Assignment 2) done by a pair of students. Assignments 3 and 4 build on it. See SPEC.md for what to build.
+
+## Stack
+
+- Kotlin 2.0, AGP 8.5, Gradle 8.7, JDK 17, single module `app`, package `com.example.lostandfound`
+- minSdk 24, compileSdk and targetSdk 34 (only SDK 34 is installed)
+- Jetpack Compose (Compose BOM) and Material 3; dependencies in `gradle/libs.versions.toml`
+
+## File layout (`app/src/main/java/com/example/lostandfound/`)
+
+- `Model.kt` - `Item` data class and `Model`, the in-memory "database" (a singleton `object` with a `mutableStateListOf`)
+- `Ui.kt` - shared composables: `Screen` (theme + top bar), `ItemPicture`, `ItemForm` (used by New and Edit)
+- `ItemsListActivity.kt` (launcher), `NewItemActivity.kt`, `ItemDetailsActivity.kt`, `EditItemActivity.kt` - one Activity per screen
+- `res/values/strings.xml` - every user-visible string; `res/drawable/item_picture.xml` - the one static picture
+- `app/src/test/...` - JUnit tests for `Model`
+
+## Rules
+
+- Compose and Material 3 only. Never add XML layouts, Views, Fragments or the Navigation library.
+- Each screen is its own Activity, opened with an explicit Intent. Pass only the item id as an extra (`EXTRA_ID`).
+- Data lives only in `Model`. No Room, files, SharedPreferences or network in A2.
+- Declarative UI: change state (Model or `rememberSaveable`), never update UI by hand. Form fields use `rememberSaveable` so they survive rotation.
+- Items are immutable: change one by replacing it in the list (`copy`), so Compose sees the change.
+- Ids are unique and required; titles are required.
+- Colors and fonts from `MaterialTheme`, spacing from the `Spacing` constant, text from `strings.xml`. No hard-coded strings or colors.
+- Screens must work with font scale 200%: scroll long content, let text wrap, no fixed heights on text.
+- Keep the code minimal; the students must explain every line. No extra architecture, libraries or features they did not ask for.
+- Never put secrets in git. Never commit build outputs or the screen recording (`*.mp4`).
+- Do not create remote repositories, push, or invite anyone. Small commits, one change each.
+- Before saying something works, run `./gradlew assembleDebug test` and check it passes.
+
+## How to run
+
+- Windows CLI: set `JAVA_HOME` to Android Studio's `jbr` (JDK 17), then `gradlew.bat assembleDebug test`
+- Install on a running emulator: `gradlew.bat installDebug`
