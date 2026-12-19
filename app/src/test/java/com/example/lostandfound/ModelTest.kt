@@ -1,7 +1,6 @@
 package com.example.lostandfound
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -43,9 +42,9 @@ class ModelTest {
     }
 
     @Test
-    fun idTakenOnlyByAnotherItem() {
-        assertTrue(Model.isIdTaken("1", ownId = null)) // new item with an existing id
-        assertFalse(Model.isIdTaken("1", ownId = "1")) // editing the item, id unchanged
-        assertFalse(Model.isIdTaken("9", ownId = "1"))
+    fun otherIdsLeavesOutTheEditedItem() {
+        Model.add(Item("Keys", "2", "", ""))
+        assertEquals(listOf("1", "2"), Model.otherIds(ownId = null)) // new item: every id counts
+        assertEquals(listOf("2"), Model.otherIds(ownId = "1")) // editing item 1: its own id is free
     }
 }

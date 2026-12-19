@@ -34,6 +34,6 @@ object Model {
         items.removeAll { it.id == id }
     }
 
-    // True when another item (not the one being edited) already has this id.
-    fun isIdTaken(id: String, ownId: String?) = id != ownId && find(id) != null
+    // The ids of all the other items (not the one being edited).
+    fun otherIds(ownId: String?) = items.map { it.id } - ownId
 }
