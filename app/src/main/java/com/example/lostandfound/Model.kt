@@ -35,5 +35,5 @@ object Model {
     }
 
     // The ids of all the other items (not the one being edited).
-    fun otherIds(ownId: String?) = items.map { it.id } - ownId
+    fun otherIds(ownId: String?) = items.filter { it.id != ownId }.map { it.id }
 }
