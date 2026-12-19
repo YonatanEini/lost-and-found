@@ -1,0 +1,45 @@
+# Review log
+
+Real mistakes the coding agent made, how we noticed them, and how we fixed them, in the order they happened. Commit hashes refer to this repository's history.
+
+---
+
+## 1. The "Returned" checkbox touched its label
+
+**The mistake:** In `ItemForm` (`Ui.kt`) the agent put the checkbox and its text in a `Row` with no space between them. Because the `Checkbox` has `onCheckedChange = null` (the whole row is the touch target), it also loses its built-in padding, so the box and the word "Returned" were glued together.
+
+**How we noticed:** On the emulator, with the font at 200%, we looked at the Edit screen screenshot. The text started right at the edge of the box.
+
+**The fix** (commit `c1f0c83`): one line, `horizontalArrangement = Arrangement.spacedBy(Spacing)` on the row, the same spacing as everywhere else.
+
+---
+
+## 2. A blank details screen after Android killed the app
+
+**The mistake:** The details and edit screens look up the item with `Model.find(id)` and draw nothing when it is `null`. The agent did not think about what happens when Android kills the app in the background: the Activity comes back, but the in-memory `Model` is empty, so the user got a screen with only a title and a back arrow.
+
+**How we noticed:** We tested it on purpose: opened an item's details, pressed Home, ran `adb shell am kill com.example.lostandfound`, and opened the app again. The details screen was empty.
+
+**The fix** (commit `e81a22c`): when the item is not found, close the screen with `LaunchedEffect(Unit) { finish() }`. This fix was wrong, see entry 3.
+
+---
+
+## 3. The fix for entry 2 broke editing the id
+
+**The mistake:** After the fix above, changing an item's id in Edit and pressing Save did not go back to the updated details screen. It went straight to the list. The reason: `Model.update` changes the id at once, so the details screen recomposes with the old id, finds nothing, and closes itself before the Edit result (with the new id) arrives. Before the fix, it just showed nothing for a moment and then the new id.
+
+**How we noticed:** While checking the demo recording frame by frame. After Save, the video showed the list instead of the details, and the next "back" left the app. The unit tests passed, because the bug is in the order of Android events, not in the model.
+
+**The fix** (commit `9b8c86b`): do not close the screen from inside the composition. Instead, check once in `onCreate`: `if (Model.items.isEmpty()) { finish(); return }`. If a details or edit screen is created and the model is empty, the app was killed, because you can only open these screens for an existing item. We re-tested both cases on the emulator: editing the id keeps the updated details open, and after `am kill` the app shows the list.
+
+**Lesson:** after a fix, test again the flows it touches, not only the bug it fixes. We added this to CLAUDE.md.
+
+---
+
+## 4. Save tapped twice could add the same item twice
+
+**The mistake:** `Model.add` added any item it got. The Save button is disabled when the id is taken, but a very fast double tap can run `onClick` twice before the screen redraws. Two items with the same id would also crash the list, because the id is the `LazyColumn` key.
+
+**How we noticed:** Reviewing `NewItemActivity` line by line, we asked "what if Save runs twice?". We tried a double tap with `adb shell input tap` and could not reproduce it (adb taps are too slow), so this one was found by reading the code, not by seeing a crash.
+
+**The fix** (commit `c441e11`): `Model.add` ignores an item whose id already exists, plus a unit test (`addIgnoresDuplicateId`).
