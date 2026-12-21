@@ -20,7 +20,8 @@ Each screen is a separate Activity, opened with an Intent.
 - Title and id are required. An id must be unique: Save stays disabled while the id is empty or used by another item.
 - The "database" is an in-memory model (a singleton object), as in class. Data is gone when the app closes.
 - The UI updates by itself when the model changes (Compose state), and nothing is lost when the screen rotates, including text typed in a form.
-- All text is in `strings.xml`, in English and Hebrew; in Hebrew the layout is right-to-left. Colors and fonts come from `MaterialTheme`. Screens scroll, so text at 200% font size is not clipped.
+- All text is in `strings.xml`, in English and Hebrew; in Hebrew the layout is right-to-left. Colors and fonts come from `MaterialTheme`. Screens scroll, so text at 200% font size is not clipped. Dark mode follows the phone. On tablets and in landscape, content is at most 600dp wide and centred.
+- The list screen has four states: Loading (skeleton cards), Error (message and Try again), Empty (a message) and Content. With in-memory data only Empty and Content happen; the other two are ready for A3/A4.
 
 ## Out of scope
 

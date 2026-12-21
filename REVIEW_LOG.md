@@ -12,6 +12,8 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 
 **The fix** (commit `c1f0c83`): one line, `horizontalArrangement = Arrangement.spacedBy(Spacing)` on the row, the same spacing as everywhere else.
 
+**Rule:** CLAUDE.md, UI rules: spacing comes from `MaterialTheme.spacing`; a gap between two things is `spacedBy`, never nothing.
+
 ---
 
 ## 2. A blank details screen after Android killed the app
@@ -21,6 +23,8 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 **How we noticed:** We tested it on purpose: opened an item's details, pressed Home, ran `adb shell am kill com.example.lostandfound`, and opened the app again. The details screen was empty.
 
 **The fix** (commit `e81a22c`): when the item is not found, close the screen with `LaunchedEffect(Unit) { finish() }`. This fix was wrong, see entry 3.
+
+**Rule:** CLAUDE.md, Rules: "Details and Edit close in `onCreate` when `Model` is empty (the app was killed)."
 
 ---
 
@@ -34,6 +38,8 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 
 **Lesson:** after a fix, test again the flows it touches, not only the bug it fixes. We added this to CLAUDE.md.
 
+**Rule:** CLAUDE.md, Rules: never call `finish()` from the composition, and "After any fix, re-test the flows it touches".
+
 ---
 
 ## 4. Save tapped twice could add the same item twice
@@ -43,6 +49,8 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 **How we noticed:** Reviewing `NewItemActivity` line by line, we asked "what if Save runs twice?". We tried a double tap with `adb shell input tap` and could not reproduce it (adb taps are too slow), so this one was found by reading the code, not by seeing a crash.
 
 **The fix** (commit `c441e11`): `Model.add` ignores an item whose id already exists, plus a unit test (`addIgnoresDuplicateId`).
+
+**Rule:** CLAUDE.md, Rules: "Ids are unique and required". The model enforces it, not only the button.
 
 ---
 
@@ -54,15 +62,19 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 
 **The fix** (commit `cb85a42`): in `Screen` (`Ui.kt`), the Scaffold body is now `Box(Modifier.fillMaxSize()) { content(padding) }`. A `Box` places its children at the start, which is the right side in Hebrew. The fix is in one place, so future screens get it too. We checked again in Hebrew (the text now ends at the right edge) and in English (still on the left).
 
+**Rule:** CLAUDE.md, Rules: keep each screen's content inside `Screen`, and check new screens with the app locale set to Hebrew.
+
 ---
 
 ## 6. "This ID already belongs to another item" right after saving a new item
 
 **The mistake:** In `ItemForm` the id check was `Model.isIdTaken(id, item?.id)`, read from the live model on every redraw. When you press Save on a new item, `Model.add` puts it in the list, and the form redraws once more while the screen closes. Now it finds its own id in the model and shows the red error for a moment. Same for the disabled Save button.
 
-**How we noticed:** John watched the Hebrew demo video and saw the error after adding the second item. We went through the recording frame by frame: the frame right after Save on item "Keys" (id 18) showed the red error under the id field, and the next frame was the list.
+**How we noticed:** Yonatan watched the Hebrew demo video and saw the error after adding the second item. We went through the recording frame by frame: the frame right after Save on item "Keys" (id 18) showed the red error under the id field, and the next frame was the list.
 
 **The fix** (commit `c10809a`): the form reads the ids of the *other* items once, when it opens: `val otherIds = remember { Model.otherIds(item?.id) }`, and checks `id.trim() in otherIds`. After Save the new item is in the model, but not in that list, so no error. `Model.isIdTaken` became `Model.otherIds`, with an updated unit test. A tester subagent then recorded the moment of Save for several items and the error did not appear in any frame.
+
+**Rule:** CLAUDE.md, State rules: `remember { Model.otherIds(…) }` has no key on purpose: it is a snapshot taken when the form opens.
 
 ---
 
@@ -70,9 +82,11 @@ Real mistakes the coding agent made, how we noticed them, and how we fixed them,
 
 **The mistake:** The list used only the Scaffold padding: `LazyColumn(contentPadding = padding)`. The floating + button sits on top of the list, so once there are enough items, the last row cannot scroll above it. In Hebrew (RTL) the button is bottom-left, exactly where the row's checkbox is. Tapping the checkbox opened "New item" instead of changing the status.
 
-**How we noticed:** John reported "checking returned didn't update the UI". We could not reproduce that on the first rows (each toggle updated at once, also checked with `uiautomator`). The tester subagent then filled the list with 9+ items and found that the last checkbox could not be tapped at all, in portrait, landscape and at 200% font. This is the case where checking "returned" does nothing visible to the item, so we think it is what John saw.
+**How we noticed:** Yonatan reported "checking returned didn't update the UI". We could not reproduce that on the first rows (each toggle updated at once, also checked with `uiautomator`). The tester subagent then filled the list with 9+ items and found that the last checkbox could not be tapped at all, in portrait, landscape and at 200% font. This is the case where checking "returned" does nothing visible to the item, so we think it is what Yonatan saw.
 
 **The fix** (commit `95f60d9`): extra bottom padding for the list, the size of the button and its margin: `bottom = padding.calculateBottomPadding() + 56.dp + Spacing * 2`. The tester re-checked that the last checkbox is above the button and toggles, in all four cases.
+
+**Rule:** CLAUDE.md, Rules: re-test add, edit, toggle, delete and rotate after a fix, with enough items to fill the screen.
 
 ---
 
@@ -130,14 +144,38 @@ Entries 8-14 come from checking the code against the L4 and L5 class patterns (`
 
 **Generated:** our CLAUDE.md had general rules only, so nothing stopped the agent from making the mistakes in entries 8-13.
 **Why wrong:** L4 and L5 each end with rules for CLAUDE.md, so the agent follows them next time without being told.
-**Found by:** comparing our CLAUDE.md with the class project's.
+**Found by:** comparing our CLAUDE.md with the CLAUDE.md in the L5 class project (start zip, read outside the repo) and the rule slides in L4/L5.
 **Fix:** added "UI rules (L4)", "State rules (L5)" and "Screen and list rules (L5)", adapted to our app: Activities as routes, `values-iw`. There are no plurals, because the app shows no counts. At first we also wrote that Loading and Error would wait for A3/A4, because in-memory data cannot load or fail. We changed that, see entry 15.
 **Rule:** the three new sections themselves.
 
 ## 15 · The list screen had no Loading or Error state
 
 **Generated:** `ItemsListContent(items: List<Item>, ...)` could show only Empty or Content. In entry 14 the agent called Loading and Error "not needed yet", because the data is in memory.
-**Why wrong:** L5 (slide 50, take-home T.4): every list screen has Loading, Empty, Error and Content, as one sealed type, so impossible mixes (loading and error at once) can't happen, and each state has its preview. A3/A4 will load from a database, and the screen should already know how to show waiting and failure. John asked for it now.
-**Found by:** John, reviewing the round-4 report.
+**Why wrong:** L5 (slide 50, take-home T.4): every list screen has Loading, Empty, Error and Content, as one sealed type, so impossible mixes (loading and error at once) can't happen, and each state has its preview. A3/A4 will load from a database, and the screen should already know how to show waiting and failure. Yonatan asked for it.
+**Found by:** Yonatan, reading the report of the L4/L5 check.
 **Fix** (commit `546a9e6`): `sealed interface ListUiState { Loading; Error(message); Content(items) }`, and `ItemsListContent(state, onEvent)` switches on it with `when`. Loading shows 6 skeleton cards (the size of a row, no text, with a "Loading items…" description for screen readers). Error shows the message and a Try again button that sends `ListEvent.Retry`. Empty is `Content` with an empty list. New strings `loading`, `load_error`, `try_again` are in English and Hebrew. There are four previews, one per state. The route still sends only `Content(Model.items)`, and `Retry` does nothing yet. Both are marked with a `shortcut:` comment until A3/A4.
 **Rule:** CLAUDE.md, Screen and list rules: "Every list screen has Loading, Empty, Error and Content states: a sealed `XxxUiState`..."
+
+## 16 · An unused ViewModel library
+
+**Generated:** in round 1 the agent added `lifecycle-viewmodel-compose` to `app/build.gradle.kts` and `libs.versions.toml`, "for later". No code ever used it.
+**Why wrong:** ViewModel is lecture 7, and CLAUDE.md says no extra libraries. A grader would ask why it is there, and we would have no answer.
+**Found by:** the side reviewer subagent (a fresh agent that checked the repo against the brief and L4/L5).
+**Fix:** deleted the dependency and its two lines in `libs.versions.toml`. The build still passes.
+**Rule:** CLAUDE.md, Rules: "No extra architecture, libraries or features they did not ask for."
+
+## 17 · The list state held the model's mutable list
+
+**Generated:** the route passed `ListUiState.Content(Model.items)`. `Model.items` is a `SnapshotStateList`, which is a `MutableList`, so the "immutable" state could be changed behind the screen's back.
+**Why wrong:** L5 slide 55: "State holds immutable values: List, not MutableList." Our own CLAUDE.md says the same, and the code broke it.
+**Found by:** the side reviewer subagent.
+**Fix:** `ListUiState.Content(Model.items.toList())`, a read-only copy. Reading the list to copy it still subscribes the screen, so it still redraws when the model changes (checked on the emulator).
+**Rule:** CLAUDE.md, Screen and list rules: "State holds immutable values: `List`, not `MutableList`."
+
+## 18 · `Model.update` accepted an id that another item had
+
+**Generated:** `Model.add` ignored a duplicate id (entry 4), but `Model.update` did not. Only the Edit form's disabled Save button stopped a duplicate. A duplicate id would crash the `LazyColumn`, because ids are its keys.
+**Why wrong:** a rule about the data belongs in the model, not only in one screen's button, so it holds for any future caller (A3/A4).
+**Found by:** the side reviewer subagent.
+**Fix:** `update` returns without a change when the new id differs from the old one and another item already has it, plus a unit test (`updateIgnoresAnIdAnotherItemHas`).
+**Rule:** CLAUDE.md, Rules: "Ids are unique and required". `Model` enforces it in `add` and `update`.

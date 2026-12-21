@@ -38,7 +38,8 @@ The APK is at `app/build/outputs/apk/debug/app-debug.apk`. On macOS/Linux use `.
 Under `app/src/main/java/com/example/lostandfound/`:
 
 - `Model.kt` - the `Item` data class and `Model`, the in-memory list of items
-- `Ui.kt` - shared composables: `Screen` (theme and top bar), `ItemPicture`, `ItemForm` (New and Edit)
+- `Theme.kt` - the app theme (light/dark), the spacing scale, size tokens and the `@ThemePreviews` annotation
+- `Ui.kt` - shared composables: `Screen` (theme, top bar, max width), `ItemPicture`, `ItemForm` and `ItemFormContent` (New and Edit)
 - `ItemsListActivity.kt`, `NewItemActivity.kt`, `ItemDetailsActivity.kt`, `EditItemActivity.kt` - one Activity per screen
 
 `app/src/test/.../ModelTest.kt` - JUnit tests for the model. Strings are in `res/values/strings.xml` (English) and `res/values-iw/strings.xml` (Hebrew), the item picture is `res/drawable/item_picture.xml`.
@@ -52,8 +53,10 @@ Demo video: TODO-ADD-DRIVE-LINK
 - [SPEC.md](SPEC.md) - what the app must do
 - [CLAUDE.md](CLAUDE.md) - rules and context for the coding agent
 - [REVIEW_LOG.md](REVIEW_LOG.md) - mistakes the agent made and how we fixed them
+- [EXPLANATION.md](EXPLANATION.md) - a Hebrew walkthrough of the code
+- AI declaration form: submitted separately on Moodle (TODO: Yonatan and Aviv fill it in)
 
 ## Students
 
-- יונתן עיני (Yonatan Eini), ID: TODO
-- אביב זרחיהו (Aviv Zerahiahu), ID: TODO
+- יונתן עיני (Yonatan Eini), ID: TODO-FILL-IN
+- אביב זרחיהו (Aviv Zerahiahu), ID: TODO-FILL-IN

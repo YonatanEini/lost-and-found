@@ -17,7 +17,7 @@
   - `items` - הרשימה עצמה, `mutableStateListOf<Item>()`.
   - `find(id)` - מחזיר את הפריט עם ה-id, או `null`.
   - `add(item)` - מוסיף, אבל רק אם ה-id לא קיים כבר (הגנה מלחיצה כפולה על Save, ראו REVIEW_LOG #4). ה-id חייב להיות ייחודי, כי הוא ה-key של ה-`LazyColumn`.
-  - `update(oldId, item)` - מחפש לפי ה-id **הישן**, כי בעריכה ה-id עצמו יכול להשתנות. מחליף את הפריט באותו מקום ברשימה. אם לא נמצא (`index == -1`), לא עושה כלום.
+  - `update(oldId, item)` - מחפש לפי ה-id **הישן**, כי בעריכה ה-id עצמו יכול להשתנות. מחליף את הפריט באותו מקום ברשימה. אם לא נמצא (`index == -1`), לא עושה כלום. אם ה-id החדש שונה מהישן וכבר שייך לפריט אחר, גם לא עושה כלום: ה-id הוא ה-key של הרשימה, אז המודל עצמו שומר שהוא ייחודי, לא רק הכפתור בטופס (REVIEW_LOG #18).
   - `delete(id)` - מוחק את הפריט.
   - `otherIds(ownId)` - רשימת ה-ids של כל הפריטים **האחרים**. ב"פריט חדש" `ownId` הוא `null`, אז כל ה-ids נחשבים; בעריכה מוציאים את ה-id המקורי של הפריט, כך שהשארת אותו id לא נחשבת כפילות.
 - ההערה `shortcut:` מסמנת שזה זמני: במטלות 3-4 יבוא מסד נתונים אמיתי.
@@ -59,7 +59,7 @@
 - `ItemsListContent(items, onEvent)` - המסך עצמו, Stateless: `Screen` עם `onBack = null` (אין לאן לחזור) וכפתור `+` (`FloatingActionButton`).
 - `ListUiState` - `sealed interface` עם שלושה מצבים: `Loading`, `Error(message)` ו-`Content(items)`. סוג אחד במקום `isLoading` + `error` + רשימה, כך שאי אפשר להגיע למצב חסר משמעות (טוען וגם שגיאה). ה-`when` במסך חייב לטפל בכל מצב.
 - מצבים במסך: `Loading` - שישה כרטיסי שלד (`LoadingList`) בגודל של שורה, בלי טקסט, עם תיאור "טוען פריטים…" לקורא מסך. `Error` - הודעת השגיאה בצבע `colorScheme.error` וכפתור "נסו שוב" ששולח `ListEvent.Retry`. `Content` עם רשימה ריקה - ההודעה "No items yet" (זה מצב Empty). `Content` עם פריטים - הכרטיסים (`ItemList`).
-- ה-Route שולח היום תמיד `Content(Model.items)`, ו-`Retry` לא עושה כלום: נתונים בזיכרון מוכנים מיד ולא נכשלים. ההערה `shortcut:` מסמנת שבמטלות 3-4, עם מסד נתונים, ה-Route ישלח `Loading` ו-`Error`.
+- ה-Route שולח היום תמיד `Content(Model.items.toList())` (`toList()` נותן עותק לקריאה בלבד, כי State מחזיק `List` ולא `MutableList`, REVIEW_LOG #17), ו-`Retry` לא עושה כלום: נתונים בזיכרון מוכנים מיד ולא נכשלים. ההערה `shortcut:` מסמנת שבמטלות 3-4, עם מסד נתונים, ה-Route ישלח `Loading` ו-`Error`.
 - `LazyColumn` עם `items(items, key = { it.id })` - ה-key עוזר ל-Compose לדעת איזו שורה היא איזו כשמשהו משתנה. הכרטיסים עם רווח `spacing.s` ביניהם.
 - `contentPadding` של הרשימה: ריווח בצדדים (`start`/`end`), למעלה הריווח של ה-Scaffold, ולמטה עוד `FabSize + spacing.l * 2` (גובה כפתור ה-+ והשוליים שלו). בלי זה, כשיש הרבה פריטים, הכפתור מסתיר את ה-Checkbox של השורה האחרונה (REVIEW_LOG #7).
 - `ItemRow` הוא Stateless: מקבל פריט ושתי פונקציות (lambda), ומדווח על לחיצות. הוא `Card(onClick)`, כך שכל הכרטיס הוא אזור לחיצה אחד (REVIEW_LOG #10). לכותרת `maxLines = 2` ולשורת ה-id `maxLines = 1`, עם שלוש נקודות (`TextOverflow.Ellipsis`), כדי שכותרת ארוכה מאוד לא תמתח את הכרטיס. `Modifier.weight(1f)` נותן לטקסט את כל הרוחב הפנוי, כך שכותרת ארוכה או גופן גדול נשברים לשורה חדשה ולא דוחפים את ה-Checkbox החוצה. ל-Checkbox יש `contentDescription` לקורא מסך.
@@ -105,7 +105,7 @@
 
 ## בדיקות
 
-- `ModelTest.kt` - חמש בדיקות JUnit: עדכון שמשנה id, סימון "הוחזר", מחיקה, התעלמות מ-id כפול ב-`add`, ו-`otherIds`. `@Before` מנקה את הרשימה לפני כל בדיקה, כי `Model` הוא אובייקט יחיד שמשותף לכל הבדיקות.
+- `ModelTest.kt` - שש בדיקות JUnit: עדכון שמשנה id, סימון "הוחזר", מחיקה, התעלמות מ-id כפול ב-`add` וב-`update`, ו-`otherIds`. `@Before` מנקה את הרשימה לפני כל בדיקה, כי `Model` הוא אובייקט יחיד שמשותף לכל הבדיקות.
 - להריץ: `gradlew.bat assembleDebug test`.
 
 ## שאלות שכדאי להתכונן אליהן

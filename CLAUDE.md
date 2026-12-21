@@ -24,7 +24,7 @@ Lost & Found board for Android in Jetpack Compose. University assignment (course
 - Data lives only in `Model`. No Room, files, SharedPreferences or network in A2.
 - Declarative UI: change state (Model or `rememberSaveable`), never update UI by hand. Form fields use `rememberSaveable` so they survive rotation.
 - Items are immutable: change one by replacing it in the list (`copy`), so Compose sees the change.
-- Ids are unique and required; titles are required.
+- Ids are unique and required; titles are required. `Model.add` and `Model.update` ignore an id another item already has.
 - Details and Edit close in `onCreate` when `Model` is empty (the app was killed). Never call `finish()` from the composition when `Model.find` is null: it races with the Edit result after an id change (see REVIEW_LOG #3).
 - After any fix, re-test the flows it touches on the emulator: add, edit (including the id), toggle, delete, rotate.
 - Every new string goes in both strings.xml files. RTL must work: use start/end (never left/right), `Icons.AutoMirrored` for arrows, and keep each screen's content inside `Screen` (its full-size `Box` makes the body start on the right in Hebrew). Check new screens with the app locale set to Hebrew.
@@ -40,7 +40,7 @@ Lost & Found board for Android in Jetpack Compose. University assignment (course
 - Spacing comes from `MaterialTheme.spacing` (`Theme.kt`). Never invent a dp value for padding or a gap. A dp literal is allowed only for the size of a thing, and only in `Theme.kt`.
 - No fixed height or width on anything that holds text. Text that can be long in a list has `maxLines` and an ellipsis; the details screen shows it in full.
 - Every user-facing string is in `res/values/strings.xml`, with its Hebrew in `res/values-iw/strings.xml`. Counts use `<plurals>`. What the user typed is data and is never translated.
-- Material 3 only (`androidx.compose.material3`). No `androidx.compose.material`, no XML layouts.
+- Material 3 only (`androidx.compose.material3`). No Material 2 components from `androidx.compose.material` (its `icons` package is allowed), no XML layouts.
 - `start` and `end`, never `left` and `right`. Icons that point a direction are `Icons.AutoMirrored`.
 - Modifier order: size, then `clickable`, then the inner `padding`. A clickable card is `Card(onClick)`, so the whole card is the touch target. Every touch target is at least 48 dp.
 - Content is at most `ContentMaxWidth` (600 dp) wide and centred; `Screen` does this for every screen.
