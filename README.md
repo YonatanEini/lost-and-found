@@ -46,7 +46,9 @@ Under `app/src/main/java/com/example/lostandfound/`:
 
 ## Screen recording
 
-Demo video: TODO-ADD-DRIVE-LINK
+Demo video (2:45, Hebrew UI, shows add, toggle, rotation, edit including the id, delete): https://drive.google.com/file/d/15w4VxgGvYgq2gP7rJSwtkg98gyK758Gs/view
+
+The file is private for now; share it with the lecturer (or "anyone with the link") before submitting.
 
 ## Docs
 
