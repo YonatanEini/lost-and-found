@@ -52,7 +52,7 @@ class ItemsListActivity : ComponentActivity() {
         setContent {
             // shortcut: in-memory data is ready at once and cannot fail, so the route only ever sends Content;
             // Loading and Error get used when A3/A4 load from a database.
-            ItemsListContent(ListUiState.Content(Model.items)) { event ->
+            ItemsListContent(ListUiState.Content(Model.items.toList())) { event ->
                 when (event) {
                     ListEvent.Retry -> Unit // nothing to reload yet (see the shortcut above)
                     ListEvent.Add -> startActivity(Intent(this, NewItemActivity::class.java))

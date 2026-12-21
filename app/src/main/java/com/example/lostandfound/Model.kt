@@ -24,8 +24,9 @@ object Model {
         if (find(item.id) == null) items.add(item)
     }
 
-    // Find by the old id, because the new item may have a different id.
+    // Find by the old id, because the new item may have a different id. Ignores a new id another item has.
     fun update(oldId: String, item: Item) {
+        if (item.id != oldId && find(item.id) != null) return
         val index = items.indexOfFirst { it.id == oldId }
         if (index >= 0) items[index] = item
     }

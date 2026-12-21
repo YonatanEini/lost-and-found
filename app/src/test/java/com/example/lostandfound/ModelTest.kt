@@ -36,6 +36,13 @@ class ModelTest {
     }
 
     @Test
+    fun updateIgnoresAnIdAnotherItemHas() {
+        Model.add(Item("Keys", "2", "", ""))
+        Model.update("2", Item("Keys", "1", "", ""))
+        assertEquals(listOf("1", "2"), Model.items.map { it.id })
+    }
+
+    @Test
     fun delete() {
         Model.delete("1")
         assertTrue(Model.items.isEmpty())
