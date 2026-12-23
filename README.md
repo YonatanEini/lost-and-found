@@ -54,7 +54,6 @@ Demo video (2:45, Hebrew UI, shows add, toggle, rotation, edit including the id,
 - [CLAUDE.md](CLAUDE.md) - rules and context for the coding agent
 - [REVIEW_LOG.md](REVIEW_LOG.md) - mistakes the agent made and how we fixed them
 - [EXPLANATION.md](EXPLANATION.md) - a Hebrew walkthrough of the code
-- AI declaration form: submitted separately on Moodle (TODO: Yonatan and Aviv fill it in)
 
 ## Students
 
