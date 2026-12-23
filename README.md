@@ -58,5 +58,5 @@ Demo video (2:45, Hebrew UI, shows add, toggle, rotation, edit including the id,
 
 ## Students
 
-- יונתן עיני (Yonatan Eini), ID: TODO-FILL-IN
-- אביב זרחיהו (Aviv Zerahiahu), ID: TODO-FILL-IN
+- יונתן עיני (Yonatan Eini), 
+- אביב זרחיהו (Aviv Zerahiahu), 
